@@ -1,6 +1,7 @@
 // Notes : prise de notes simple avec épinglage et recherche
 import { state, save, uid } from './store.js';
 import { $, esc, icon, toast, openSheet, closeSheets, autosize } from './ui.js';
+import { toTrash, restore } from './trash.js';
 
 let query = '', rerender = () => {}, editing = null, pinned = false;
 
@@ -48,9 +49,10 @@ export function initNotes(render) {
   $('nPin').onclick = () => { pinned = !pinned; $('nPin').classList.toggle('on', pinned); };
   $('nDelete').onclick = () => {
     if (!editing) { editing = 'discard'; closeSheets(); return; }
-    const n = editing, idx = state.notes.indexOf(n);
-    state.notes.splice(idx, 1); editing = 'discard'; save(); closeSheets(); rerender();
-    toast('Note supprimée', 'Annuler', () => { state.notes.splice(idx, 0, n); save(); rerender(); });
+    const n = editing;
+    state.notes = state.notes.filter(x => x !== n); editing = 'discard';
+    const entry = toTrash('note', n); save(); closeSheets(); rerender();
+    toast('Note mise à la corbeille', 'Annuler', () => { restore(entry, true); rerender(); });
   };
   $('nDone').onclick = () => closeSheets();
 }

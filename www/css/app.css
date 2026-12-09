@@ -299,3 +299,55 @@ em i.t { background: var(--muted); }
 .cal-name { flex: 1; min-width: 0; font-size: 14.5px; }
 .cal-name small { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 input:disabled, textarea:disabled { opacity: .7; }
+
+/* ---------- Vision v2 ---------- */
+.goal-parent { font-size: 12px; color: var(--hz); font-weight: 600; margin-bottom: 4px; }
+.metric-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.metric-val { font-size: 14px; color: var(--muted); } .metric-val b { color: var(--text); font-size: 18px; }
+.spark { flex: none; }
+.metric-box { background: var(--surface-2); border-radius: 14px; padding: 12px; }
+.metric-box .input { background: var(--surface); }
+.metric-box label { font-size: 12.5px; color: var(--muted); display: block; margin-bottom: 4px; }
+.sm-btn { flex: none; padding: 10px 14px; }
+.history { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.history b { color: var(--text); }
+.mini-ico { width: 20px; text-align: center; color: var(--accent); font-weight: 700; }
+#gChildren > label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.trash-row { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: var(--radius); padding: 12px; margin-bottom: 8px; }
+.danger-text { color: var(--danger) !important; }
+
+/* ---------- Revue ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+.stat { background: var(--surface); border-radius: var(--radius); padding: 12px 10px; text-align: center; }
+.stat b { display: block; font-size: 22px; }
+.stat span { font-size: 12px; color: var(--muted); }
+.stat.warn b { color: var(--danger); }
+.rv-row { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; margin-top: 10px; }
+.rv-row:first-child { margin-top: 0; }
+.rv-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-row b { white-space: nowrap; } .rv-row em { font-style: normal; font-size: 12px; margin-left: 4px; color: var(--muted); }
+.rv-row em.up { color: var(--ok); } .rv-row em.down { color: var(--danger); }
+.card .bar { margin-top: 6px; }
+label.q { display: block; font-size: 14px; margin: 12px 0 6px; } label.q:first-child { margin-top: 0; }
+.rv-hist { background: var(--surface); border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; font-size: 14px; }
+
+/* ---------- Focus ---------- */
+.focus { display: flex; flex-direction: column; align-items: center; padding: 6px 0 4px; }
+.fc-phase { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: 13px; margin-bottom: 8px; }
+.fc-ring { position: relative; width: 240px; height: 240px; }
+.fc-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 30px; }
+#fcTime { font-size: 54px; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.fc-center small { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.fc-actions { display: flex; gap: 12px; margin: 16px 0 8px; width: 100%; max-width: 360px; }
+.fc-actions .btn { flex: none; width: 56px; font-size: 20px; }
+.fc-actions .btn.big { flex: 1; font-size: 17px; }
+.fc-today { font-size: 13.5px; color: var(--muted); margin-bottom: 8px; }
+.stepper { display: flex; align-items: center; justify-content: space-between; background: var(--surface-2); border-radius: 12px; padding: 4px; }
+.stepper button { width: 38px; height: 38px; border-radius: 10px; background: var(--surface); font-size: 20px; font-weight: 600; }
+.stepper b { font-weight: 600; font-size: 15px; }
+
+/* ---------- Verrouillage ---------- */
+.lock-screen { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 30px; }
+.lock-logo { width: 76px; height: 76px; border-radius: 22px; background: #2f6f5e; display: grid; place-items: center; }
+.lock-title { font-size: 22px; font-weight: 700; }
+.lock-screen .btn { flex: none; padding: 14px 28px; margin-top: 8px; }

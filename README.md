@@ -9,6 +9,11 @@ To-do list Android personnelle. Les données restent sur le téléphone.
 - **Rappel quotidien**, boutons « Fait » / « Dans 1 h » dans les notifications
 - **Widget** d'écran d'accueil (tâches et routines du jour)
 - **Sauvegarde** : export / import JSON dans Réglages
+- **Agenda** : vues semaine / mois, synchro avec Google Agenda via le calendrier du téléphone, saisie rapide en français, import .ics et de documents via Claude
+- **Vision v2** : objectifs chiffrés avec courbe, objectifs en cascade, routines liées aux objectifs
+- **Bilan de la semaine** : statistiques, réflexion, envoi à Claude pour planifier la semaine suivante
+- **Focus** : minuteur réglable lié à une tâche
+- **Verrouillage par empreinte** et **corbeille** (30 jours)
 - **Coach Claude** : prépare une demande (analyse, plan, question) pour l'appli Claude via le partage Android, puis importe le plan proposé (aucune clé API)
 
 ## Installer

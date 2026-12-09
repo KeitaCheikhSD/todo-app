@@ -118,9 +118,38 @@ export function routineStreak(r) {
 
 export const isLate = (t) => !t.done && t.due && (t.due < todayIso() || (t.due === todayIso() && t.dueTime && t.dueTime < nowHM()));
 
-export function goalProgress(g) {
+// Avancement d'un objectif : valeur chiffrée si définie, sinon étapes + tâches liées + sous-objectifs
+export function metricPct(m) {
+  if (!m || m.target == null || m.start == null || m.target === m.start) return null;
+  const cur = m.current ?? m.start;
+  return Math.max(0, Math.min(100, Math.round((cur - m.start) / (m.target - m.start) * 100)));
+}
+export function goalProgress(g, depth = 0) {
   const linked = state.tasks.filter(t => t.goalId === g.id);
-  const total = g.steps.length + linked.length;
-  const done = g.steps.filter(s => s.done).length + linked.filter(t => t.done).length;
-  return { total, done, pct: g.done ? 100 : total ? Math.round(done / total * 100) : 0 };
+  const children = depth < 4 ? state.goals.filter(c => c.parentId === g.id) : [];
+  const total = g.steps.length + linked.length + children.length;
+  const childDone = children.reduce((a, c) => a + goalProgress(c, depth + 1).pct / 100, 0);
+  const done = g.steps.filter(s => s.done).length + linked.filter(t => t.done).length + childDone;
+  const mp = metricPct(g.metric);
+  const pct = g.done ? 100 : mp != null ? mp : total ? Math.round(done / total * 100) : 0;
+  return { total, done: Math.round(done), pct, children: children.length };
+}
+// Régularité des routines liées à un objectif (4 dernières semaines)
+export function routineRate(r, weeks = 4) {
+  let ok = 0, n = 0; const today = parseDay(todayIso()); const seen = new Set();
+  for (let i = 1; i <= weeks * 7; i++) {
+    const d = addDays(today, -i);
+    if (r.createdAt && d.getTime() < r.createdAt - 864e5) break;
+    if (r.freq === 'daily' && !r.days.includes(d.getDay())) continue;
+    if (r.freq !== 'daily' && !routineAppliesOn(r, d)) continue;
+    const k = periodKey(r, d); if (seen.has(k)) continue;
+    seen.add(k); n++; if (r.log[k]) ok++;
+  }
+  return { ok, n, pct: n ? Math.round(ok / n * 100) : null };
+}
+export function goalRegularity(g) {
+  const rs = state.routines.filter(r => r.goalId === g.id);
+  const rates = rs.map(r => routineRate(r)).filter(x => x.n);
+  if (!rates.length) return rs.length ? { pct: null, count: rs.length } : null;
+  return { pct: Math.round(rates.reduce((a, x) => a + x.ok, 0) / rates.reduce((a, x) => a + x.n, 0) * 100), count: rs.length };
 }

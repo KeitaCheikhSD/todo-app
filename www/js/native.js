@@ -82,6 +82,17 @@ function buildNotifications() {
     }
   }
 
+  const fc = state.focus;
+  if (fc?.running && fc.endsAt > now.getTime()) {
+    out.push({ id: 960000, title: fc.phase === 'work' ? '🍅 Session terminée' : '⏱ Pause terminée', body: fc.phase === 'work' ? 'Bravo ! Prends ta pause.' : 'On reprend ?', schedule: { at: new Date(fc.endsAt), allowWhileIdle: true }, extra: { kind: 'focus' }, smallIcon: 'ic_stat_notify' });
+  }
+
+  const rv = state.settings.review || { on: true, weekday: 0, time: '19:00' };
+  if (rv.on) {
+    const [h, m] = (rv.time || '19:00').split(':').map(Number);
+    out.push({ id: 950000, title: '🗓️ Revue de la semaine', body: 'Fais le point en 5 minutes et prépare ta semaine prochaine.', schedule: { on: { weekday: (rv.weekday ?? 0) + 1, hour: h, minute: m }, allowWhileIdle: true }, extra: { kind: 'review' }, smallIcon: 'ic_stat_notify' });
+  }
+
   const daily = state.settings.daily;
   if (daily.on) {
     for (let i = 0; i < DAYS_AHEAD; i++) {

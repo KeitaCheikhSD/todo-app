@@ -1,6 +1,8 @@
 // Routines : tâches récurrentes cochées chaque jour / semaine / mois
 import { state, save, uid, periodKey, routineIsCurrent, routineDone, routineStreak } from './store.js';
 import { $, esc, icon, toast, openSheet, closeSheets, segment, switchCtl, vibrate } from './ui.js';
+import { HORIZONS } from './store.js';
+import { toTrash, restore } from './trash.js';
 
 const DAY_NAMES = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const DAY_FULL = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -104,9 +106,10 @@ export function initRoutines(render) {
   $('rTitle').addEventListener('keydown', e => { if (e.key === 'Enter') saveRoutine(); });
   $('deleteRoutineBtn').onclick = () => {
     if (!editing) return;
-    const idx = state.routines.indexOf(editing), r = editing;
-    state.routines.splice(idx, 1); save(); closeSheets(); rerender();
-    toast('Routine supprimée', 'Annuler', () => { state.routines.splice(idx, 0, r); save(); rerender(); });
+    const r = editing;
+    state.routines = state.routines.filter(x => x !== r);
+    const entry = toTrash('routine', r); save(); closeSheets(); rerender();
+    toast('Routine mise à la corbeille', 'Annuler', () => { restore(entry, true); rerender(); });
   };
 }
 function syncFreq() {
@@ -119,7 +122,7 @@ function syncFreq() {
     return `<button class="day ${on ? 'on' : ''}" data-d="${d}">${DAY_NAMES[d]}</button>`;
   }).join('');
 }
-export function openRoutine(r) {
+export function openRoutine(r, preset = {}) {
   editing = r || null;
   f = { freq: r?.freq || 'daily', days: [...(r?.days || [0, 1, 2, 3, 4, 5, 6])], weekday: r?.weekday ?? 1, reminder: !!r?.reminder };
   $('routineSheetTitle').textContent = r ? 'Modifier la routine' : 'Nouvelle routine';
@@ -128,6 +131,10 @@ export function openRoutine(r) {
   $('rMonthDay').value = r?.monthDay || 1;
   $('rReminder').classList.toggle('on', f.reminder);
   setFreq(f.freq); syncFreq();
+  const goals = state.goals.filter(g => !g.done || g.id === r?.goalId);
+  $('rGoalField').hidden = !goals.length;
+  $('rGoal').innerHTML = '<option value="">Aucun</option>' + HORIZONS.map(h => { const gs = goals.filter(g => g.horizon === h.id); return gs.length ? `<optgroup label="${h.name}">${gs.map(g => `<option value="${g.id}">${esc(g.title)}</option>`).join('')}</optgroup>` : ''; }).join('');
+  $('rGoal').value = r?.goalId || preset.goalId || '';
   $('deleteRoutineBtn').hidden = !r;
   openSheet('routineSheet');
   if (!r) setTimeout(() => $('rTitle').focus(), 250);
@@ -140,6 +147,7 @@ function saveRoutine() {
     title, freq: f.freq, days: f.days, weekday: f.weekday,
     monthDay: Math.min(31, Math.max(1, Number($('rMonthDay').value) || 1)),
     time: $('rTime').value || null, reminder: f.reminder && !!$('rTime').value,
+    goalId: $('rGoal').value || null,
   };
   if (editing) Object.assign(editing, data);
   else state.routines.push({ id: uid(), createdAt: Date.now(), log: {}, ...data });

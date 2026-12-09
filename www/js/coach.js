@@ -34,6 +34,9 @@ function context() {
     L.push(`### ${h.name} (${h.hint.toLowerCase()})`);
     for (const g of gs) {
       L.push(`- [${ref(g)}] ${g.title}${g.done ? ' — ATTEINT' : ''} — échéance : ${g.due || 'aucune'} — avancement ${goalProgress(g).pct} %`);
+      const par = g.parentId && state.goals.find(x => x.id === g.parentId);
+      if (par) L.push(`  Fait partie de : [${ref(par)}] ${par.title}`);
+      if (g.metric) L.push(`  Mesure : ${g.metric.current ?? g.metric.start} / ${g.metric.target} ${g.metric.unit || ''} (départ ${g.metric.start})`);
       if (g.description) L.push(`  Pourquoi : ${g.description}`);
       if (g.steps.length) L.push(`  Étapes : ${g.steps.map(s => (s.done ? '[fait] ' : '') + s.title).join(' ; ')}`);
       const linked = state.tasks.filter(t => t.goalId === g.id);
@@ -42,7 +45,7 @@ function context() {
   }
   L.push('', '## Mes routines');
   if (!state.routines.length) L.push('(aucune routine)');
-  state.routines.forEach(r => L.push(`- ${r.title} — ${freqLabel(r)}${r.time ? ' à ' + r.time : ''} — série : ${routineStreak(r)} — ${routineRate(r)}`));
+  state.routines.forEach(r => { const g = state.goals.find(x => x.id === r.goalId); L.push(`- ${r.title} — ${freqLabel(r)}${r.time ? ' à ' + r.time : ''} — série : ${routineStreak(r)} — ${routineRate(r)}${g ? ` — sert ${ref(g)}` : ''}`); });
   const open = state.tasks.filter(t => !t.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
   L.push('', `## Mes tâches ouvertes (${open.length})`);
   open.slice(0, 60).forEach(t => {
@@ -64,6 +67,36 @@ function context() {
 
 const INTRO = `Tu es mon coach personnel. Voici les données de mon appli d'organisation (vision à court, moyen et long terme, routines, tâches). Réponds en français, en me tutoyant, de façon directe et concrète, sans flatterie : si quelque chose ne tient pas, dis-le et propose mieux.`;
 
+function planRules(end) {
+  return `- Pars de mes objectifs, de leurs échéances et de ce qui existe déjà. Pas de doublons avec mes routines et tâches actuelles.
+- Tiens compte de mon agenda (cours, déplacements…) pour ne pas surcharger les journées déjà prises.
+- Des tâches concrètes datées entre ${todayIso()} et ${end}, réparties de façon réaliste (2-3 tâches importantes par jour maximum, en tenant compte de mes tâches existantes).
+- Au maximum 4 nouvelles routines, seulement si elles servent clairement un objectif.
+- Relie chaque élément à un objectif avec sa référence entre crochets (ex. G-AB12).
+
+Donne d'abord une courte explication (5 lignes max), puis le plan dans UN SEUL bloc de code json, exactement dans ce format (je vais le copier dans mon appli) :
+\`\`\`json
+{"tasks":[{"title":"...","due":"AAAA-MM-JJ","priority":2,"goal":"G-AB12","subtasks":["..."],"why":"une phrase"}],
+ "routines":[{"title":"...","freq":"daily","days":[1,2,3,4,5],"weekday":1,"monthDay":1,"time":"07:30","goal":"G-AB12","why":"une phrase"}]}
+\`\`\`
+priority : 0 aucune, 1 basse, 2 moyenne, 3 haute. days : 0 = dimanche … 6 = samedi (pour "daily"). weekday pour "weekly", monthDay pour "monthly". time peut valoir null.`;
+}
+
+// Prompt de la revue hebdomadaire (bilan + plan de la semaine suivante)
+export function reviewPrompt(summary) {
+  const end = isoDay(addDays(new Date(), 8));
+  return `${INTRO}
+
+${context()}
+
+## Bilan de ma semaine
+${summary}
+
+Aide-moi à faire le point : en 5 à 8 lignes, ce que tu retiens de ma semaine (progrès, dérives, routines qui décrochent, objectifs qui stagnent) et 2 ajustements concrets. Puis propose le plan de ma semaine prochaine (jusqu'au ${end}).
+` + planRules(end);
+}
+export function openPlanImport() { mode = 'plan'; plan = null; }
+
 function buildPrompt() {
   const ctx = context();
   if (mode === 'analyse') return `${INTRO}
@@ -84,17 +117,7 @@ Cite mes objectifs et routines par leur nom. Reste concis.`;
 ${ctx}
 
 Construis-moi un plan d'action cohérent pour avancer vers ma vision d'ici le ${end}.
-- Pars de mes objectifs, de leurs échéances et de ce qui existe déjà. Pas de doublons avec mes routines et tâches actuelles.
-- Des tâches concrètes datées entre ${todayIso()} et ${end}, réparties de façon réaliste (2-3 tâches importantes par jour maximum, en tenant compte de mes tâches existantes).
-- Au maximum 4 nouvelles routines, seulement si elles servent clairement un objectif.
-- Relie chaque élément à un objectif avec sa référence entre crochets (ex. G-AB12).
-
-Donne d'abord une courte explication (5 lignes max), puis le plan dans UN SEUL bloc de code json, exactement dans ce format (je vais le copier dans mon appli) :
-\`\`\`json
-{"tasks":[{"title":"...","due":"AAAA-MM-JJ","priority":2,"goal":"G-AB12","subtasks":["..."],"why":"une phrase"}],
- "routines":[{"title":"...","freq":"daily","days":[1,2,3,4,5],"weekday":1,"monthDay":1,"time":"07:30","goal":"G-AB12","why":"une phrase"}]}
-\`\`\`
-priority : 0 aucune, 1 basse, 2 moyenne, 3 haute. days : 0 = dimanche … 6 = samedi (pour "daily"). weekday pour "weekly", monthDay pour "monthly". time peut valoir null.`;
+` + planRules(end);
   }
   return `${INTRO}
 
@@ -172,7 +195,7 @@ function addPlan() {
   });
   plan.routines.forEach((r, i) => {
     if (!sel.has('r' + i)) return;
-    state.routines.push({ id: uid(), title: r.title, freq: r.freq, days: r.days, weekday: r.weekday, monthDay: r.monthDay, time: r.time, reminder: !!r.time, log: {}, createdAt: Date.now() + i });
+    state.routines.push({ id: uid(), title: r.title, freq: r.freq, days: r.days, weekday: r.weekday, monthDay: r.monthDay, time: r.time, reminder: !!r.time, goalId: r.goalId, log: {}, createdAt: Date.now() + i });
     nr++;
   });
   save(); vibrate(30);

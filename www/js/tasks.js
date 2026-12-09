@@ -2,6 +2,7 @@
 import { state, save, uid, todayIso, isLate, dayLabel, HORIZONS } from './store.js';
 import { $, esc, icon, toast, openSheet, closeSheets, segment, switchCtl, vibrate, autosize } from './ui.js';
 import { taskReminderDate, isNative } from './native.js';
+import { toTrash, restore } from './trash.js';
 
 export let view = 'all'; // 'all' | 'today' | 'late' | <listId>
 export const setView = (v) => { view = v; };
@@ -107,7 +108,7 @@ export function renderTasks(main) {
 
 // ---------- Actions ----------
 let rerender = () => {};
-export function initTasks(render) { rerender = render; initSheet(); }
+export function initTasks(render, onFocus) { rerender = render; initSheet(); $('focusTaskBtn').onclick = () => { if (editing) { const t = editing; closeSheets(); onFocus?.(t); } }; }
 
 export function toggleDone(t, silent) {
   t.done = !t.done; t.doneAt = t.done ? Date.now() : null; t.snoozeUntil = null;
@@ -115,10 +116,10 @@ export function toggleDone(t, silent) {
   if (t.done && !silent) toast('Tâche terminée', 'Annuler', () => { t.done = false; t.doneAt = null; save(); rerender(); });
 }
 export function deleteTask(t) {
-  const idx = state.tasks.indexOf(t);
-  if (idx < 0) return;
-  state.tasks.splice(idx, 1); save(); rerender();
-  toast('Tâche supprimée', 'Annuler', () => { state.tasks.splice(idx, 0, t); save(); rerender(); });
+  if (!state.tasks.includes(t)) return;
+  state.tasks = state.tasks.filter(x => x !== t);
+  const entry = toTrash('task', t); save(); rerender();
+  toast('Tâche mise à la corbeille', 'Annuler', () => { restore(entry, true); rerender(); });
 }
 
 // Clics sur la liste
@@ -299,6 +300,7 @@ export function openTask(t, preset = {}) {
   fPriority = t?.priority || 0; setPrio(fPriority);
   setReminder(t ? t.reminder != null : false);
   $('deleteTaskBtn').hidden = !t;
+  $('focusTaskBtn').hidden = !t || t.done;
   openSheet('taskSheet');
   requestAnimationFrame(() => { $('fNotes').dispatchEvent(new Event('input')); });
   if (!t) setTimeout(() => $('fTitle').focus(), 250);

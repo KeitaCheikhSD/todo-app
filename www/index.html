@@ -91,6 +91,7 @@
       <option value="1440">1 jour avant</option>
     </select>
   </div>
+  <button class="btn ghost wide" id="focusTaskBtn" hidden>⏱ Lancer un focus sur cette tâche</button>
   <div class="actions">
     <button class="btn danger" id="deleteTaskBtn" hidden>Supprimer</button>
     <button class="btn ghost" data-close>Annuler</button>
@@ -130,6 +131,7 @@
     <input class="input" type="number" id="rMonthDay" min="1" max="31" value="1">
   </div>
   <div class="field"><label>Heure (facultatif)</label><input class="input" type="time" id="rTime"></div>
+  <div class="field" id="rGoalField"><label>Sert l'objectif</label><select class="input" id="rGoal"></select></div>
   <div class="toggle-row">
     <div><div>Rappel</div><div class="hint">Notification à l'heure choisie, sauf si c'est déjà fait</div></div>
     <button class="switch" id="rReminder" aria-label="Rappel"></button>
@@ -150,6 +152,22 @@
   <div class="field">
     <label>Horizon</label>
     <div class="seg" id="gHorizon"><button data-v="short">Court terme</button><button data-v="mid">Moyen terme</button><button data-v="long">Long terme</button></div>
+  </div>
+  <div class="field" id="gParentField"><label>Fait partie de</label><select class="input" id="gParent"></select></div>
+  <div class="toggle-row">
+    <div><div>Objectif chiffré</div><div class="hint">Ex. : courir 21 km, épargner 20 000 €</div></div>
+    <button class="switch" id="gMetricToggle" aria-label="Objectif chiffré"></button>
+  </div>
+  <div class="field metric-box" id="gMetricFields" hidden>
+    <div class="row">
+      <div><label>Départ</label><input class="input" id="gStart" inputmode="decimal" placeholder="0"></div>
+      <div><label>Cible</label><input class="input" id="gTarget" inputmode="decimal" placeholder="21"></div>
+      <div><label>Unité</label><input class="input" id="gUnit" placeholder="km" maxlength="12"></div>
+    </div>
+    <input type="hidden" id="gCurrent">
+    <label class="mt">Nouvelle valeur</label>
+    <div class="sub-add"><input class="input" id="gMetricNew" inputmode="decimal" placeholder="Valeur actuelle"><button class="btn primary sm-btn" id="gMetricUpdate">Enregistrer</button></div>
+    <div class="history" id="gHistory"></div>
   </div>
   <div class="row">
     <div class="field"><label>Échéance</label><input class="input" type="date" id="gDue"></div>
@@ -174,10 +192,11 @@
     </div>
   </div>
   <div class="field">
-    <label>Tâches liées</label>
+    <label>Routines et tâches liées</label>
     <div id="gLinked"></div>
-    <button class="btn ghost wide" id="gAddTask">+ Créer une tâche pour cet objectif</button>
+    <div class="row"><button class="btn ghost" id="gAddRoutine">+ Routine</button><button class="btn ghost" id="gAddTask">+ Tâche</button></div>
   </div>
+  <div class="field" id="gChildren"></div>
   <button class="btn ghost wide" id="gDoneBtn" hidden>🎉 Objectif atteint</button>
   <div class="actions">
     <button class="btn danger" id="deleteGoalBtn" hidden>Supprimer</button>
@@ -259,6 +278,14 @@
   <div id="importList"></div>
   <div class="actions"><button class="btn ghost" data-close>Fermer</button><button class="btn primary" id="importAdd" hidden>Ajouter</button></div>
 </section>
+
+<!-- Écran de verrouillage -->
+<div class="lock-screen" id="lockScreen" hidden>
+  <div class="lock-logo"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l5 5 9-10"/></svg></div>
+  <div class="lock-title">Mes tâches</div>
+  <div class="hint" id="lockMsg"></div>
+  <button class="btn primary" id="lockBtn">🔒 Déverrouiller</button>
+</div>
 
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastAction"></button></div>
 

@@ -7,6 +7,10 @@ import * as G from './goals.js';
 import * as N from './notes.js';
 import * as C from './coach.js';
 import * as A from './agenda.js';
+import * as Tr from './trash.js';
+import * as Rv from './review.js';
+import * as F from './focus.js';
+import * as L from './lock.js';
 import { scheduleSync, syncNow, initNotifications, exportBackup, parseBackup, isNative } from './native.js';
 
 let page = 'tasks'; // tasks | routines | goals | notes | settings
@@ -17,7 +21,10 @@ const PAGES = {
   goals: { title: 'Vision' },
   notes: { title: 'Notes' },
   coach: { title: 'Coach Claude' },
+  review: { title: 'Bilan de la semaine' },
+  focus: { title: 'Focus' },
   settings: { title: 'Réglages' },
+  trash: { title: 'Corbeille' },
 };
 
 // ---------- Rendu global ----------
@@ -26,7 +33,7 @@ function render() {
   let sub = '';
   $('chips').hidden = page !== 'tasks';
   $('listMenuBtn').hidden = true;
-  $('fab').hidden = page === 'settings' || page === 'coach';
+  $('fab').hidden = ['settings', 'coach', 'trash', 'review', 'focus'].includes(page);
   document.body.dataset.page = page;
   if (page === 'tasks') {
     $('chips').innerHTML = T.renderChips();
@@ -41,13 +48,17 @@ function render() {
     if (page === 'goals') sub = G.renderGoals(main);
     if (page === 'notes') sub = N.renderNotes(main);
     if (page === 'coach') sub = C.renderCoach(main);
+    if (page === 'review') sub = Rv.renderReview(main);
+    if (page === 'focus') sub = F.renderFocus(main); else F.leaveFocus();
     if (page === 'settings') sub = renderSettings(main);
+    if (page === 'trash') sub = Tr.renderTrash(main);
   }
   $('viewSub').textContent = sub;
   renderDrawer();
 }
 
 function go(p) {
+  if (p === 'coach-plan') { C.openPlanImport(); p = 'coach'; }
   page = p; closeDrawer(); render(); window.scrollTo({ top: 0 });
 }
 
@@ -60,7 +71,7 @@ function renderDrawer() {
   const item = (id, emoji, label, count) => `<button class="d-item ${page === id ? 'on' : ''}" data-go="${id}"><span class="d-emoji">${emoji}</span>${label}${count ? `<span class="d-count">${count}</span>` : ''}</button>`;
   $('drawerNav').innerHTML =
     item('tasks', '✅', 'Tâches', open) + item('agenda', '📅', 'Agenda') + item('routines', '🔁', 'Routines', rLeft) +
-    item('goals', '🎯', 'Vision', goals) + item('notes', '📝', 'Notes', state.notes.length) + item('coach', '✨', 'Coach Claude');
+    item('goals', '🎯', 'Vision', goals) + item('notes', '📝', 'Notes', state.notes.length) + item('coach', '✨', 'Coach Claude') + item('review', '🗓️', 'Bilan de la semaine') + item('focus', '⏱️', 'Focus', F.drawerBadge());
   R.renderDrawerRoutines($('drawerRoutines'));
   $('drawerRoutinesTitle').textContent = rToday.length ? `Routines du jour · ${rToday.length - rLeft}/${rToday.length}` : 'Routines du jour';
   $('drawerSettings').classList.toggle('on', page === 'settings');
@@ -94,8 +105,10 @@ function saveList() {
 function deleteList(l) {
   const n = state.tasks.filter(t => t.listId === l.id).length;
   if (n && !confirmDelete) { confirmDelete = true; $('deleteListBtn').textContent = `Supprimer + ${n} tâche${n > 1 ? 's' : ''} ?`; return; }
+  const tasks = state.tasks.filter(t => t.listId === l.id);
   state.tasks = state.tasks.filter(t => t.listId !== l.id);
   state.lists = state.lists.filter(x => x !== l);
+  Tr.toTrash('list', l, { tasks });
   T.setView('all'); save(); closeSheets(); render();
 }
 
@@ -109,6 +122,13 @@ function renderSettings(main) {
       <div class="field" id="sDailyTime" ${d.on ? '' : 'hidden'}><label>Heure</label><input class="input" type="time" id="sTime" value="${d.time}"></div>
     </div>
     <div class="card">
+      <div class="toggle-row"><div><div>Revue de la semaine</div><div class="hint">Notification pour faire ton bilan</div></div><button class="switch" id="sReview"></button></div>
+      <div class="row" id="sReviewWhen" ${Rv.reviewSettings().on ? '' : 'hidden'}>
+        <select class="input" id="sReviewDay">${['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'].map((n, i) => `<option value="${i}" ${Rv.reviewSettings().weekday === i ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <input class="input" type="time" id="sReviewTime" value="${Rv.reviewSettings().time}">
+      </div>
+    </div>
+    <div class="card">
       <div class="card-title">Sauvegarde</div>
       <div class="hint">Tes données restent sur ce téléphone. Exporte-les régulièrement (Drive, mail…) pour ne rien perdre si tu changes de téléphone.</div>
       ${last ? `<div class="hint">Dernier export : ${last}</div>` : ''}
@@ -120,12 +140,29 @@ function renderSettings(main) {
       <div id="sCalendars"></div>
     </div>
     <div class="card">
+      <div class="toggle-row"><div><div>Verrouillage par empreinte</div><div class="hint">À l'ouverture et au retour dans l'appli</div></div><button class="switch ${L.lockSettings().on ? 'on' : ''}" id="sLock"></button></div>
+      <div class="field" id="sLockDelay" ${L.lockSettings().on ? '' : 'hidden'}><label>Reverrouiller après</label>
+        <select class="input" id="sLockDelaySel">${[[0, 'Immédiatement'], [1, '1 minute'], [5, '5 minutes'], [15, '15 minutes']].map(([v, n]) => `<option value="${v}" ${L.lockSettings().delayMin === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Corbeille</div>
+      <div class="hint">${(state.trash || []).length} élément(s) récupérable(s) pendant 30 jours.</div>
+      <div class="actions"><button class="btn ghost" data-go-trash>Ouvrir la corbeille</button></div>
+    </div>
+    <div class="card">
       <div class="card-title">Widget</div>
       <div class="hint">Appui long sur l'écran d'accueil → Widgets → « Mes tâches » pour voir tes tâches et routines du jour.</div>
     </div>
     <div class="hint center">Mes tâches · ${state.tasks.length} tâches · ${state.routines.length} routines · ${state.goals.length} objectifs · ${state.notes.length} notes</div>`;
   switchCtl($('sDaily'), d.on, (v) => { d.on = v; $('sDailyTime').hidden = !v; save(); if (v) toast(`Rappel chaque jour à ${d.time}`); });
   $('sTime').onchange = () => { d.time = $('sTime').value || '08:00'; save(); };
+  main.querySelector('[data-go-trash]').onclick = () => go('trash');
+  $('sLock').onclick = async () => { const want = !L.lockSettings().on; await L.setLock(want); render(); };
+  $('sLockDelaySel').onchange = () => { L.lockSettings().delayMin = Number($('sLockDelaySel').value); save(); };
+  const rv = Rv.reviewSettings();
+  switchCtl($('sReview'), rv.on, (v) => { rv.on = v; $('sReviewWhen').hidden = !v; save(); });
+  $('sReviewDay').onchange = () => { rv.weekday = Number($('sReviewDay').value); save(); };
+  $('sReviewTime').onchange = () => { rv.time = $('sReviewTime').value || '19:00'; save(); };
   $('sExport').onclick = async () => { try { await exportBackup(); render(); } catch (e) { toast('Export impossible : ' + (e.message || e)); } };
   $('sImport').onclick = () => $('sFile').click();
   $('sFile').onchange = async () => {
@@ -150,14 +187,21 @@ function onMainClick(e) {
   if (page === 'goals') return G.onGoalsClick(e);
   if (page === 'notes') return N.onNotesClick(e);
   if (page === 'coach') return C.onCoachClick(e);
+  if (page === 'trash') return Tr.onTrashClick(e, render);
+  if (page === 'review') return Rv.onReviewClick(e);
+  if (page === 'focus') return F.onFocusClick(e);
 }
 
 function init() {
-  T.initTasks(render);
+  Tr.purgeTrash();
+  T.initTasks(render, (t) => { F.startFocus(t.id); go('focus'); });
   R.initRoutines(render);
-  G.initGoals(render, (t, preset) => T.openTask(t, preset));
+  G.initGoals(render, (t, preset) => T.openTask(t, preset), (r, preset) => R.openRoutine(r, preset));
   N.initNotes(render);
   C.initCoach(render);
+  Rv.initReview(render, go);
+  F.initFocus(render);
+  L.initLock();
   A.initAgenda(render, (t) => T.openTask(t), null);
   T.attachGestures($('main'));
 
@@ -199,11 +243,12 @@ function init() {
   App?.addListener('backButton', () => {
     if (anySheetOpen()) closeSheets();
     else if (drawerOpen()) closeDrawer();
+    else if (page === 'trash') go('settings');
     else if (page !== 'tasks') go('tasks');
     else if (T.view !== 'all') { T.setView('all'); render(); }
     else App.exitApp();
   });
-  App?.addListener('appStateChange', ({ isActive }) => { if (isActive) { A.invalidate(); A.refreshUpcoming(); render(); syncNow(); } });
+  App?.addListener('appStateChange', ({ isActive }) => { if (isActive) { F.catchUp(); A.invalidate(); A.refreshUpcoming(); render(); syncNow(); } });
 
   // Actions depuis les notifications
   initNotifications({
@@ -220,6 +265,8 @@ function init() {
     },
     goal: (action, ex) => { const g = state.goals.find(x => x.id === ex.id); go('goals'); if (g) G.openGoal(g); },
     digest: () => go('tasks'),
+    review: () => go('review'),
+    focus: () => go('focus'),
   });
 
   onSave(scheduleSync);
