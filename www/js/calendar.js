@@ -28,14 +28,23 @@ export async function listCalendars(force) {
   }
   try {
     const { calendars } = await CAL.listCalendars();
-    calendarsCache = (calendars || []).map(c => ({
-      id: String(c.id), title: c.title || c.internalTitle || 'Agenda', color: c.color || '#4a7fb5',
+    calendarsCache = (calendars || []).map((c, i) => ({
+      id: String(c.id), title: c.title || c.internalTitle || 'Agenda', color: usableColor(c.color) || FALLBACK[i % FALLBACK.length],
       writable: c.allowsContentModifications !== false && !c.isImmutable, account: c.accountName || '',
     }));
   } catch { calendarsCache = []; }
   return calendarsCache;
 }
 
+// Couleur utilisable : le module natif renvoie #00000000 (transparent) quand l'événement suit la couleur de son agenda
+const FALLBACK = ['#4a7fb5', '#2f6f5e', '#8e5bd6', '#d1495b', '#e09f3e', '#3aa3a3'];
+export function usableColor(c) {
+  if (!c || typeof c !== 'string') return null;
+  const m = c.trim().match(/^#([0-9a-f]{6})([0-9a-f]{2})?$/i);
+  if (!m) return null;
+  if (m[2] && parseInt(m[2], 16) < 0x80) return null; // transparent ou presque
+  return '#' + m[1];
+}
 const utcIso = (ms) => { const d = new Date(ms); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
 
 // Normalise un événement : { id, title, calendarId, color, allDay, start (ms), end (ms), startDay, endDay (inclus), location, description, series }
@@ -46,7 +55,7 @@ function normalize(e, cals) {
   let endDay = allDay ? utcIso((e.endDate || e.startDate + DAY) - 12 * 3600e3) : isoDay(new Date((e.endDate || e.startDate) - 1));
   if (endDay < startDay) endDay = startDay;
   return {
-    id: String(e.id), title: e.title || '(sans titre)', calendarId: String(e.calendarId ?? ''), color: e.color || cal?.color || '#4a7fb5',
+    id: String(e.id), title: e.title || '(sans titre)', calendarId: String(e.calendarId ?? ''), color: usableColor(e.color) || cal?.color || '#4a7fb5',
     calendarTitle: cal?.title || '', allDay, start: e.startDate, end: e.endDate || e.startDate, startDay, endDay,
     location: e.location || '', description: e.description || '', series: !!e.isPartOfSeries, writable: cal ? cal.writable : true,
   };
