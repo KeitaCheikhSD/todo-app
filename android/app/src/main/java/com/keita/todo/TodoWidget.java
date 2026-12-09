@@ -50,6 +50,7 @@ public class TodoWidget extends AppWidgetProvider {
 
         List<String[]> tasks = new ArrayList<>(); // {sortKey, line}
         List<String> routines = new ArrayList<>();
+        List<String[]> events = new ArrayList<>(); // {sortKey, line}
         int late = 0;
 
         try {
@@ -68,6 +69,16 @@ public class TodoWidget extends AppWidgetProvider {
                         if (isLate) late++;
                         String line = (isLate ? "⚠ " : "• ") + t.optString("t", "") + (h.isEmpty() ? "" : "  " + h);
                         tasks.add(new String[]{d + (h.isEmpty() ? "99" : h), line});
+                    }
+                }
+                JSONArray evs = data.optJSONArray("events");
+                if (evs != null) {
+                    for (int i = 0; i < evs.length(); i++) {
+                        JSONObject e = evs.getJSONObject(i);
+                        String d = e.optString("d", ""), end = e.optString("e", d), h = e.optString("h", "");
+                        if (d.isEmpty() || d.compareTo(todayIso) > 0 || end.compareTo(todayIso) < 0) continue;
+                        String time = d.equals(todayIso) && !h.isEmpty() ? h + "  " : "";
+                        events.add(new String[]{(h.isEmpty() || !d.equals(todayIso) ? "00:00" : h), "▸ " + time + e.optString("t", "")});
                     }
                 }
                 JSONArray rs = data.optJSONArray("routines");
@@ -99,8 +110,15 @@ public class TodoWidget extends AppWidgetProvider {
         }
 
         Collections.sort(tasks, (a, b) -> a[0].compareTo(b[0]));
+        Collections.sort(events, (a, b) -> a[0].compareTo(b[0]));
         StringBuilder body = new StringBuilder();
-        int shown = 0, max = 7;
+        int shown = 0, max = 8;
+        for (String[] e : events) {
+            if (shown >= max) break;
+            if (body.length() > 0) body.append('\n');
+            body.append(e[1]);
+            shown++;
+        }
         for (String[] t : tasks) {
             if (shown >= max) break;
             if (body.length() > 0) body.append('\n');
@@ -113,13 +131,13 @@ public class TodoWidget extends AppWidgetProvider {
             body.append(r);
             shown++;
         }
-        int total = tasks.size() + routines.size();
+        int total = events.size() + tasks.size() + routines.size();
         if (total > shown) body.append("\n+ ").append(total - shown).append(" autre").append(total - shown > 1 ? "s" : "");
         if (total == 0) body.append("Rien de prévu aujourd'hui ✨");
 
         String dayName = today.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.FRENCH);
         String title = dayName.substring(0, 1).toUpperCase(Locale.FRENCH) + dayName.substring(1) + " " + today.format(DateTimeFormatter.ofPattern("d MMM", Locale.FRENCH));
-        String sub = tasks.size() + " tâche" + (tasks.size() > 1 ? "s" : "") + (late > 0 ? " (" + late + " en retard)" : "") + " · " + routines.size() + " routine" + (routines.size() > 1 ? "s" : "");
+        String sub = (events.isEmpty() ? "" : events.size() + " évén. · ") + tasks.size() + " tâche" + (tasks.size() > 1 ? "s" : "") + (late > 0 ? " (" + late + " en retard)" : "") + " · " + routines.size() + " routine" + (routines.size() > 1 ? "s" : "");
 
         views.setTextViewText(R.id.widget_title, title);
         views.setTextViewText(R.id.widget_sub, sub);

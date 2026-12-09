@@ -4,6 +4,7 @@ import { state, save, uid, HORIZONS, todayIso, parseDay, addDays, isoDay, period
 import { $, esc, toast, vibrate, autosize } from './ui.js';
 import { freqLabel } from './routines.js';
 import { isNative } from './native.js';
+import { getUpcoming } from './calendar.js';
 
 const P = window.Capacitor?.Plugins || {};
 let mode = 'analyse', weeks = '4', question = '', pasted = '', plan = null, sel = new Set(), rerender = () => {};
@@ -48,6 +49,11 @@ function context() {
     const g = state.goals.find(x => x.id === t.goalId);
     L.push(`- ${t.title}${t.due ? ` — ${t.due}${t.dueTime ? ' ' + t.dueTime : ''}` : ''}${isLate(t) ? ' (en retard)' : ''}${t.priority ? ` — priorité ${['', 'basse', 'moyenne', 'haute'][t.priority]}` : ''}${g ? ` — objectif ${ref(g)}` : ''}`);
   });
+  const evs = getUpcoming().filter(e => !/^🏢|semaine en entreprise/i.test(e.title) || e.startDay <= isoDay(addDays(new Date(), 28))).slice(0, 40);
+  if (evs.length) {
+    L.push('', '## Mon agenda (6 prochaines semaines)');
+    evs.forEach(e => L.push(`- ${e.startDay}${e.endDay !== e.startDay ? ' → ' + e.endDay : ''}${e.allDay ? '' : ' ' + new Date(e.start).toTimeString().slice(0, 5) + '–' + new Date(e.end).toTimeString().slice(0, 5)} : ${e.title}${e.location ? ' (' + e.location + ')' : ''}`));
+  }
   L.push('', `Tâches terminées ces 7 derniers jours : ${state.tasks.filter(t => t.done && t.doneAt > Date.now() - 7 * 864e5).length}`);
   if (state.settings.coachNotes && state.notes.length) {
     L.push('', '## Mes notes');

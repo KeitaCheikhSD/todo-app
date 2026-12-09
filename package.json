@@ -16,7 +16,8 @@
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/preferences": "^9.0.2",
-    "@capacitor/share": "^9.0.2"
+    "@capacitor/share": "^9.0.2",
+    "@ebarooni/capacitor-calendar": "^9.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.1.1"

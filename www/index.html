@@ -200,6 +200,66 @@
   <textarea class="note-body-in" id="nBody" placeholder="Écris ta note…"></textarea>
 </section>
 
+
+<!-- Événement : ajout rapide / modification -->
+<section class="sheet" id="eventSheet" aria-modal="true">
+  <div class="grab"></div>
+  <h2 id="eventSheetTitle">Ajout rapide</h2>
+  <div class="field" id="eQuickWrap">
+    <input class="input quick" id="eQuick" placeholder="Ex. : Vol Paris-Dakar 12/01 10h35 @ CDG" autocomplete="off">
+    <div id="eQuickPreview"></div>
+  </div>
+  <div class="import-row" id="eImportRow">
+    <button class="chip" id="eDocBtn">📄 Depuis un document (Claude)</button>
+    <button class="chip" id="eIcsBtn">📥 Fichier .ics</button>
+    <input type="file" id="eIcsFile" accept=".ics,text/calendar" hidden>
+  </div>
+  <div class="field" id="eKindField">
+    <div class="seg" id="eKind"><button data-v="event">📅 Événement</button><button data-v="task">✅ Tâche</button></div>
+  </div>
+  <div class="hint warn" id="eSeriesNote" hidden></div>
+  <div class="field"><input class="input" id="eTitle" placeholder="Titre" maxlength="200" autocomplete="off"></div>
+  <div class="toggle-row" id="eAllDayRow"><div>Toute la journée</div><button class="switch" id="eAllDay" aria-label="Toute la journée"></button></div>
+  <div class="field">
+    <label id="eStartLabel">Début</label>
+    <div class="row"><input class="input" type="date" id="eStartDay"><div id="eTimes"><input class="input" type="time" id="eStartTime"></div></div>
+  </div>
+  <div class="field" id="eEndRow">
+    <label>Fin</label>
+    <div class="row"><input class="input" type="date" id="eEndDay"><div><input class="input" type="time" id="eEndTime"></div></div>
+  </div>
+  <div class="field" id="eLocField"><input class="input" id="eLocation" placeholder="Lieu" autocomplete="off"></div>
+  <div class="field"><textarea class="input" id="eDesc" placeholder="Description" rows="1"></textarea></div>
+  <div class="field" id="eCalField"><label>Agenda</label><select class="input" id="eCalendar"></select></div>
+  <button class="btn ghost wide" id="eOpenCal" hidden>Ouvrir dans l'agenda du téléphone</button>
+  <div class="actions">
+    <button class="btn danger" id="deleteEventBtn" hidden>Supprimer</button>
+    <button class="btn ghost" data-close>Annuler</button>
+    <button class="btn primary" id="saveEventBtn">Ajouter</button>
+  </div>
+</section>
+
+<!-- Import d'événements -->
+<section class="sheet" id="importSheet" aria-modal="true">
+  <div class="grab"></div>
+  <h2 id="importSheetTitle">Importer</h2>
+  <div id="importClaude">
+    <div class="hint">Billet d'avion, réservation, planning de cours, capture d'écran… Claude en extrait les événements.</div>
+    <ol class="steps">
+      <li>« Envoyer à Claude » ouvre Claude avec la consigne.</li>
+      <li>Dans Claude, <b>joins ton document</b> (trombone) puis envoie.</li>
+      <li>Copie le bloc de code json de la réponse et colle-le ici.</li>
+    </ol>
+    <div class="actions"><button class="btn ghost" id="impCopy">Copier la consigne</button><button class="btn primary" id="impSend">Envoyer à Claude</button></div>
+    <textarea class="input mt" id="importPaste" rows="3" placeholder="Colle ici la réponse de Claude"></textarea>
+    <div class="actions"><button class="btn ghost" id="impPasteBtn">Coller</button><button class="btn primary" id="impRead">Lire les événements</button></div>
+  </div>
+  <div class="field mt" id="importCalField"><label>Ajouter dans</label><select class="input" id="importCalendar"></select></div>
+  <div class="row-between"><span class="hint" id="importCount"></span><button class="text-btn small" id="importAll">Tout (dé)cocher</button></div>
+  <div id="importList"></div>
+  <div class="actions"><button class="btn ghost" data-close>Fermer</button><button class="btn primary" id="importAdd" hidden>Ajouter</button></div>
+</section>
+
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastAction"></button></div>
 
 <script type="module" src="js/app.js"></script>

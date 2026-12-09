@@ -1,0 +1,352 @@
+// Vue Agenda : semaine / mois, événements Google Agenda + tâches + routines, ajout intelligent et imports
+import { state, save, uid, isoDay, parseDay, addDays, todayIso, isLate, routineAppliesOn, routineDone, pad } from './store.js';
+import { $, esc, icon, toast, openSheet, closeSheets, segment, switchCtl, vibrate, autosize } from './ui.js';
+import * as Cal from './calendar.js';
+import { isNative, updateWidget } from './native.js';
+
+let mode = 'week', sel = todayIso(), events = [], loadedKey = '', loading = false, rerender = () => {}, openTaskFn = () => {}, toggleTaskFn = () => {};
+
+const WD = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const monday = (d) => addDays(d, -((d.getDay() + 6) % 7));
+const fmtDay = (iso, opts = { weekday: 'long', day: 'numeric', month: 'long' }) => { const s = parseDay(iso).toLocaleDateString('fr-FR', opts); return s[0].toUpperCase() + s.slice(1); };
+
+function range() {
+  const d = parseDay(sel);
+  if (mode === 'week') { const s = monday(d); return [isoDay(s), isoDay(addDays(s, 6))]; }
+  const first = new Date(d.getFullYear(), d.getMonth(), 1), s = monday(first);
+  return [isoDay(s), isoDay(addDays(s, 41))];
+}
+
+async function load(force) {
+  if (!Cal.calSettings().enabled) { events = []; return; }
+  const [a, b] = range(), key = a + b;
+  if (!force && (key === loadedKey || loading)) return;
+  loading = true;
+  try { events = await Cal.listEvents(a, b); loadedKey = key; } finally { loading = false; }
+  rerender();
+}
+export async function refreshUpcoming() {
+  if (!Cal.calSettings().enabled) { Cal.setUpcoming([]); return; }
+  try {
+    Cal.setUpcoming(await Cal.listEvents(todayIso(), isoDay(addDays(new Date(), 42))));
+  } catch { Cal.setUpcoming([]); }
+  updateWidget();
+}
+export function invalidate() { loadedKey = ''; }
+
+// ---------- Éléments d'une journée ----------
+function dayItems(iso) {
+  const ev = events.filter(e => e.startDay <= iso && e.endDay >= iso);
+  const tasks = state.tasks.filter(t => t.due === iso && (!t.done || iso >= isoDay(addDays(new Date(), -1))));
+  const late = iso === todayIso() ? state.tasks.filter(t => isLate(t) && t.due < iso) : [];
+  const d = parseDay(iso);
+  const routines = state.routines.filter(r => routineAppliesOn(r, d));
+  return { ev, tasks, late, routines };
+}
+
+function evRow(e, iso) {
+  const days = Math.round((parseDay(e.endDay) - parseDay(e.startDay)) / 864e5) + 1;
+  const nth = Math.round((parseDay(iso) - parseDay(e.startDay)) / 864e5) + 1;
+  const when = e.allDay ? (days > 1 ? `Jour ${nth}/${days}` : 'Toute la journée')
+    : `${e.startDay === iso ? new Date(e.start).toTimeString().slice(0, 5) : '…'} – ${e.endDay === iso ? new Date(e.end).toTimeString().slice(0, 5) : '…'}`;
+  return `<div class="ev ${e.allDay ? 'allday' : ''}" data-ev="${esc(e.id)}" style="--c:${e.color}">
+    <div class="ev-time">${esc(when)}</div>
+    <div class="ev-body"><div class="ev-title">${esc(e.title)}</div>${e.location ? `<div class="ev-loc">${esc(e.location)}</div>` : ''}</div>
+  </div>`;
+}
+function taskRow(t) {
+  return `<div class="ag-task ${t.done ? 'done' : ''} p${t.priority}" data-ag-task="${t.id}">
+    <button class="check" data-ag-check aria-label="Terminer">${icon.check}</button>
+    <div class="ev-body" data-ag-open><div class="ev-title">${esc(t.title)}</div>${t.dueTime || isLate(t) ? `<div class="ev-loc">${isLate(t) && t.due < todayIso() ? 'En retard · ' : ''}${t.dueTime || ''}</div>` : ''}</div>
+  </div>`;
+}
+function dayBlock(iso, withHeader = true) {
+  const { ev, tasks, late, routines } = dayItems(iso);
+  const isToday = iso === todayIso();
+  const rts = routines.length ? `<div class="ag-routines">${routines.map(r => `<span class="${isToday && routineDone(r) ? 'done' : ''}">🔁 ${esc(r.title)}${r.time ? ' · ' + r.time : ''}</span>`).join('')}</div>` : '';
+  const empty = !ev.length && !tasks.length && !late.length;
+  return `<section class="ag-day ${isToday ? 'today' : ''}" id="day-${iso}">
+    ${withHeader ? `<div class="section-title">${isToday ? "Aujourd'hui · " : ''}${fmtDay(iso)}</div>` : ''}
+    ${ev.filter(e => e.allDay).map(e => evRow(e, iso)).join('')}
+    ${ev.filter(e => !e.allDay).map(e => evRow(e, iso)).join('')}
+    ${late.map(taskRow).join('')}${tasks.map(taskRow).join('')}
+    ${rts}
+    ${empty && !routines.length ? `<div class="ag-empty">Rien de prévu</div>` : ''}
+  </section>`;
+}
+
+// ---------- Rendu ----------
+export function renderAgenda(main) {
+  const enabled = Cal.calSettings().enabled;
+  const d = parseDay(sel);
+  const [a, b] = range();
+  let title;
+  if (mode === 'week') {
+    const s = parseDay(a), e = parseDay(b);
+    title = s.getMonth() === e.getMonth() ? `${s.getDate()} – ${e.getDate()} ${e.toLocaleDateString('fr-FR', { month: 'short', year: e.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined })}`
+      : `${s.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} – ${e.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
+  } else title = d.toLocaleDateString('fr-FR', { month: 'long', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }).replace(/^./, c => c.toUpperCase());
+
+  let html = `
+    <div class="ag-bar">
+      <button class="icon-btn" data-ag-nav="-1" aria-label="Précédent">‹</button>
+      <div class="ag-title">${esc(title)}</div>
+      <button class="icon-btn" data-ag-nav="1" aria-label="Suivant">›</button>
+      <button class="chip sm" data-ag-today>Auj.</button>
+      <div class="seg mini">${[['week', 'Sem.'], ['month', 'Mois']].map(([v, n]) => `<button data-ag-mode="${v}" class="${mode === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+    </div>`;
+  if (!enabled) html += `
+    <div class="card connect">
+      <div class="card-title">📅 Connecter Google Agenda</div>
+      <div class="hint">L'appli lit et écrit dans le calendrier de ton téléphone, déjà synchronisé avec Google Agenda. Pas de connexion à faire, juste une autorisation.</div>
+      <div class="actions"><button class="btn primary" data-ag-connect>Autoriser l'accès</button></div>
+    </div>`;
+
+  if (mode === 'week') {
+    const s = parseDay(a);
+    html += `<div class="week-strip">${[0, 1, 2, 3, 4, 5, 6].map(i => {
+      const iso = isoDay(addDays(s, i)); const it = dayItems(iso);
+      const dots = [...new Set(it.ev.map(e => e.color))].slice(0, 3).map(c => `<i style="background:${c}"></i>`).join('') + (it.tasks.length ? '<i class="t"></i>' : '');
+      return `<button class="ws-day ${iso === sel ? 'sel' : ''} ${iso === todayIso() ? 'today' : ''}" data-ag-day="${iso}"><span>${WD[i]}</span><b>${addDays(s, i).getDate()}</b><em>${dots}</em></button>`;
+    }).join('')}</div>`;
+    html += [0, 1, 2, 3, 4, 5, 6].map(i => dayBlock(isoDay(addDays(parseDay(a), i)))).join('');
+  } else {
+    const month = d.getMonth();
+    html += `<div class="month"><div class="m-head">${WD.map(w => `<span>${w}</span>`).join('')}</div><div class="m-grid">${Array.from({ length: 42 }, (_, i) => {
+      const day = addDays(parseDay(a), i), iso = isoDay(day), it = dayItems(iso);
+      const dots = [...new Set(it.ev.map(e => e.color))].slice(0, 3).map(c => `<i style="background:${c}"></i>`).join('') + (it.tasks.filter(t => !t.done).length ? '<i class="t"></i>' : '');
+      return `<button class="m-day ${day.getMonth() !== month ? 'out' : ''} ${iso === sel ? 'sel' : ''} ${iso === todayIso() ? 'today' : ''}" data-ag-day="${iso}"><b>${day.getDate()}</b><em>${dots}</em></button>`;
+    }).join('')}</div></div>`;
+    html += `<div class="section-title">${fmtDay(sel)}</div>` + dayBlock(sel, false);
+  }
+  main.innerHTML = html;
+  if (loadedKey !== a + b) load();
+  if (mode === 'week' && sel !== todayIso() && scrollPending) { scrollPending = false; requestAnimationFrame(() => $('day-' + sel)?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }
+  return enabled ? (loading ? 'Chargement…' : 'Google Agenda · tâches · routines') : 'Tâches et routines';
+}
+let scrollPending = false;
+
+export function onAgendaClick(e) {
+  const nav = e.target.closest('[data-ag-nav]');
+  if (nav) { const n = Number(nav.dataset.agNav); const d = parseDay(sel); sel = isoDay(mode === 'week' ? addDays(d, 7 * n) : new Date(d.getFullYear(), d.getMonth() + n, 1)); rerender(); return true; }
+  if (e.target.closest('[data-ag-today]')) { sel = todayIso(); rerender(); window.scrollTo({ top: 0 }); return true; }
+  const m = e.target.closest('[data-ag-mode]'); if (m) { mode = m.dataset.agMode; rerender(); return true; }
+  const day = e.target.closest('[data-ag-day]');
+  if (day) { sel = day.dataset.agDay; if (mode === 'week') { $('day-' + sel)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); document.querySelectorAll('.ws-day').forEach(b => b.classList.toggle('sel', b.dataset.agDay === sel)); } else rerender(); return true; }
+  if (e.target.closest('[data-ag-connect]')) { connect(); return true; }
+  const ev = e.target.closest('[data-ev]'); if (ev) { const x = events.find(z => z.id === ev.dataset.ev); if (x) openEvent(x); return true; }
+  const t = e.target.closest('[data-ag-task]');
+  if (t) {
+    const task = state.tasks.find(x => x.id === t.dataset.agTask); if (!task) return true;
+    if (e.target.closest('[data-ag-check]')) { toggleTaskFn(task); rerender(); } else openTaskFn(task);
+    return true;
+  }
+  return false;
+}
+async function connect() {
+  const ok = await Cal.requestAccess();
+  if (!ok) return toast('Autorisation refusée. Active « Agenda » dans les autorisations de l\'appli.');
+  toast('Agenda connecté ✓'); await Cal.listCalendars(true); loadedKey = ''; rerender(); refreshUpcoming();
+}
+
+// ---------- Feuille d'ajout / modification ----------
+let editing = null, f = {}, kind = 'event', setKind, quickTimer;
+function fillFields() {
+  $('eTitle').value = f.title || '';
+  $('eAllDay').classList.toggle('on', !!f.allDay);
+  $('eStartDay').value = f.startDay || sel; $('eEndDay').value = f.endDay || f.startDay || sel;
+  $('eStartTime').value = f.startTime || ''; $('eEndTime').value = f.endTime || '';
+  $('eLocation').value = f.location || ''; $('eDesc').value = f.description || '';
+  syncFields();
+}
+function syncFields() {
+  const ev = kind === 'event';
+  $('eTimes').hidden = ev ? f.allDay : false;
+  $('eEndRow').hidden = !ev;
+  $('eAllDayRow').hidden = !ev;
+  $('eCalField').hidden = !ev || !Cal.calSettings().enabled;
+  $('eLocField').hidden = !ev;
+  $('eEndTime').parentElement.hidden = !ev || f.allDay;
+  $('eStartLabel').textContent = ev ? (f.allDay ? 'Du' : 'Début') : 'Échéance';
+  $('saveEventBtn').textContent = editing ? 'Enregistrer' : ev ? 'Ajouter à l\'agenda' : 'Créer la tâche';
+}
+function readFields() {
+  f.title = $('eTitle').value.trim(); f.startDay = $('eStartDay').value; f.endDay = $('eEndDay').value || f.startDay;
+  f.startTime = $('eStartTime').value || null; f.endTime = $('eEndTime').value || null;
+  f.location = $('eLocation').value.trim(); f.description = $('eDesc').value.trim();
+  if (!f.allDay && !f.startTime && kind === 'event') f.allDay = true;
+  if (f.endDay < f.startDay) f.endDay = f.startDay;
+}
+
+export async function openAdd(preset = {}) {
+  editing = null; kind = preset.kind || 'event';
+  f = { allDay: true, startDay: sel, ...preset };
+  $('eventSheetTitle').textContent = 'Ajout rapide';
+  $('eQuickWrap').hidden = false; $('eQuick').value = ''; $('eQuickPreview').innerHTML = '';
+  $('eImportRow').hidden = false; $('eKindField').hidden = false; $('eSeriesNote').hidden = true;
+  $('deleteEventBtn').hidden = true; $('eOpenCal').hidden = true;
+  setKind(kind); fillFields(); await fillCalendars();
+  openSheet('eventSheet');
+  setTimeout(() => $('eQuick').focus(), 250);
+}
+function openEvent(e) {
+  editing = e; kind = 'event';
+  f = { title: e.title, allDay: e.allDay, startDay: e.startDay, endDay: e.endDay, startTime: e.allDay ? null : new Date(e.start).toTimeString().slice(0, 5), endTime: e.allDay ? null : new Date(e.end).toTimeString().slice(0, 5), location: e.location, description: e.description };
+  $('eventSheetTitle').textContent = e.calendarTitle || 'Événement';
+  $('eQuickWrap').hidden = true; $('eImportRow').hidden = true; $('eKindField').hidden = true;
+  const locked = e.series || !e.writable;
+  $('eSeriesNote').hidden = !locked;
+  $('eSeriesNote').textContent = e.series ? 'Événement récurrent : modifie-le dans Google Agenda.' : 'Agenda en lecture seule.';
+  $('deleteEventBtn').hidden = locked; $('eOpenCal').hidden = !Cal.hasNativeCalendar;
+  setKind('event'); fillFields();
+  ['eTitle', 'eStartDay', 'eEndDay', 'eStartTime', 'eEndTime', 'eLocation', 'eDesc'].forEach(id => { $(id).disabled = locked; });
+  $('saveEventBtn').hidden = locked; $('eCalField').hidden = true;
+  openSheet('eventSheet', () => { ['eTitle', 'eStartDay', 'eEndDay', 'eStartTime', 'eEndTime', 'eLocation', 'eDesc'].forEach(id => { $(id).disabled = false; }); $('saveEventBtn').hidden = false; });
+}
+async function fillCalendars() {
+  if (!Cal.calSettings().enabled) return;
+  const cals = (await Cal.listCalendars()).filter(c => c.writable);
+  const def = await Cal.defaultCalendarId();
+  $('eCalendar').innerHTML = cals.map(c => `<option value="${esc(c.id)}">${esc(c.title)}${c.account && c.account !== c.title ? ' · ' + esc(c.account) : ''}</option>`).join('');
+  if (def) $('eCalendar').value = def;
+}
+function quickPreview() {
+  const v = $('eQuick').value;
+  const p = v.trim() ? Cal.parseQuick(v) : null;
+  if (!p) { $('eQuickPreview').innerHTML = v.trim() ? '<span class="hint">Ajoute une date ou une heure : « demain 14h », « 12/01 10h35 », « du 3 au 7 mars »</span>' : ''; if (v.trim()) { f.title = v.trim(); $('eTitle').value = f.title; } return; }
+  Object.assign(f, p, { title: p.title || f.title });
+  fillFields();
+  const when = p.allDay ? (p.endDay !== p.startDay ? `du ${fmtDay(p.startDay, { day: 'numeric', month: 'short' })} au ${fmtDay(p.endDay, { day: 'numeric', month: 'short' })}` : `${fmtDay(p.startDay, { weekday: 'long', day: 'numeric', month: 'long' })}, toute la journée`)
+    : `${fmtDay(p.startDay, { weekday: 'long', day: 'numeric', month: 'long' })} · ${p.startTime}${p.endTime ? ' – ' + p.endTime : ''}`;
+  $('eQuickPreview').innerHTML = `<div class="qp">📅 ${esc(when)}${p.location ? ` · 📍 ${esc(p.location)}` : ''}</div>`;
+}
+async function saveEvent() {
+  readFields();
+  if (!f.title) return $('eTitle').focus();
+  if (kind === 'task') {
+    state.tasks.push({ id: uid(), title: f.title, notes: f.description || '', listId: state.lists[0]?.id || null, goalId: null, due: f.startDay, dueTime: f.startTime, priority: 0, reminder: f.startTime ? 0 : null, done: false, createdAt: Date.now(), notifId: null, order: null, subtasks: [] });
+    save(); closeSheets(); rerender(); toast('Tâche créée ✓'); return;
+  }
+  if (!Cal.calSettings().enabled) { const ok = await Cal.requestAccess(); if (!ok) return toast('Autorise l\'accès à l\'agenda'); }
+  try {
+    if (editing) await Cal.updateEvent(editing.id, f);
+    else { const calendarId = $('eCalendar').value || null; await Cal.createEvent({ ...f, calendarId }); }
+    closeSheets(); toast(editing ? 'Événement modifié ✓' : 'Ajouté à Google Agenda ✓'); vibrate();
+    sel = f.startDay; loadedKey = ''; rerender(); refreshUpcoming();
+  } catch (e) { toast('Échec : ' + (e?.message || e)); }
+}
+async function removeEvent() {
+  if (!editing) return;
+  if (!$('deleteEventBtn').dataset.confirm) { $('deleteEventBtn').dataset.confirm = '1'; $('deleteEventBtn').textContent = 'Confirmer ?'; return; }
+  try { await Cal.deleteEvent(editing.id); closeSheets(); toast('Événement supprimé'); loadedKey = ''; rerender(); refreshUpcoming(); }
+  catch (e) { toast('Échec : ' + (e?.message || e)); }
+}
+
+// ---------- Imports (.ics et documents via Claude) ----------
+let imported = [], importSel = new Set(), claudeText = '';
+function renderImport(source) {
+  $('importList').innerHTML = imported.length ? imported.map((e, i) => {
+    const on = importSel.has(i);
+    const when = e.allDay ? (e.endDay !== e.startDay ? `${fmtDay(e.startDay, { day: 'numeric', month: 'short', year: 'numeric' })} → ${fmtDay(e.endDay, { day: 'numeric', month: 'short' })}` : fmtDay(e.startDay, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))
+      : `${fmtDay(e.startDay, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · ${e.startTime}${e.endTime ? '–' + e.endTime : ''}`;
+    return `<div class="plan-row ${on ? 'on' : ''}" data-imp="${i}"><span class="mini-check">${on ? icon.check : ''}</span>
+      <div class="task-body"><div class="task-title">${esc(e.title)}</div><div class="meta"><span>${esc(when)}</span>${e.location ? `<span>📍 ${esc(e.location.slice(0, 40))}</span>` : ''}${e.recurring ? '<span>⟳ 1re occurrence</span>' : ''}</div></div></div>`;
+  }).join('') : '';
+  $('importCount').textContent = imported.length ? `${importSel.size}/${imported.length} sélectionnés` : '';
+  $('importAdd').hidden = !imported.length;
+  $('importAdd').textContent = `Ajouter à l'agenda (${importSel.size})`;
+  $('importAll').hidden = imported.length < 2;
+}
+async function openImport(source) {
+  imported = []; importSel = new Set();
+  $('importClaude').hidden = source !== 'claude';
+  $('importSheetTitle').textContent = source === 'claude' ? 'Depuis un document' : 'Importer un fichier .ics';
+  $('importPaste').value = claudeText = '';
+  renderImport();
+  await fillImportCalendars();
+  closeSheets(); setTimeout(() => openSheet('importSheet'), 220);
+}
+async function fillImportCalendars() {
+  if (!Cal.calSettings().enabled) { $('importCalField').hidden = true; return; }
+  const cals = (await Cal.listCalendars()).filter(c => c.writable);
+  $('importCalField').hidden = !cals.length;
+  $('importCalendar').innerHTML = cals.map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('');
+  const def = await Cal.defaultCalendarId(); if (def) $('importCalendar').value = def;
+}
+async function importIcsFile(file) {
+  try {
+    const list = Cal.parseIcs(await file.text());
+    if (!list.length) return toast('Aucun événement dans ce fichier');
+    await openImport('ics');
+    imported = list; importSel = new Set(list.map((_, i) => i)); renderImport();
+  } catch { toast('Fichier .ics illisible'); }
+}
+async function addImported() {
+  if (!Cal.calSettings().enabled) { const ok = await Cal.requestAccess(); if (!ok) return toast('Autorise l\'accès à l\'agenda'); await fillImportCalendars(); }
+  const calendarId = $('importCalendar').value || null;
+  let n = 0, fail = 0;
+  $('importAdd').disabled = true;
+  for (const i of [...importSel].sort((a, b) => a - b)) {
+    try { await Cal.createEvent({ ...imported[i], calendarId }); n++; } catch { fail++; }
+  }
+  $('importAdd').disabled = false;
+  closeSheets(); toast(`${n} événement${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} ✓${fail ? ` (${fail} échec${fail > 1 ? 's' : ''})` : ''}`); vibrate(30);
+  if (imported[0]) sel = imported[[...importSel][0] ?? 0]?.startDay || sel;
+  loadedKey = ''; rerender(); refreshUpcoming();
+}
+async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }
+
+export function initAgenda(render, openTask, toggleTask) {
+  rerender = render; openTaskFn = openTask; toggleTaskFn = (t) => { t.done = !t.done; t.doneAt = t.done ? Date.now() : null; save(); vibrate(); };
+  setKind = segment($('eKind'), 'event', (v) => { kind = v; readFields(); syncFields(); });
+  switchCtl($('eAllDay'), false, (v) => { f.allDay = v; syncFields(); });
+  $('eQuick').addEventListener('input', () => { clearTimeout(quickTimer); quickTimer = setTimeout(quickPreview, 180); });
+  $('eQuick').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); quickPreview(); saveEvent(); } });
+  $('eStartDay').onchange = () => { if ($('eEndDay').value < $('eStartDay').value) $('eEndDay').value = $('eStartDay').value; };
+  $('saveEventBtn').onclick = saveEvent;
+  $('deleteEventBtn').onclick = removeEvent;
+  $('eOpenCal').onclick = () => editing && Cal.openInCalendar(editing.start);
+  $('eIcsBtn').onclick = () => $('eIcsFile').click();
+  $('eIcsFile').onchange = () => { const file = $('eIcsFile').files[0]; $('eIcsFile').value = ''; if (file) importIcsFile(file); };
+  $('eDocBtn').onclick = () => openImport('claude');
+  $('importList').onclick = (e) => { const r = e.target.closest('[data-imp]'); if (!r) return; const i = +r.dataset.imp; importSel.has(i) ? importSel.delete(i) : importSel.add(i); renderImport(); };
+  $('importAll').onclick = () => { importSel = importSel.size === imported.length ? new Set() : new Set(imported.map((_, i) => i)); renderImport(); };
+  $('importAdd').onclick = addImported;
+  $('impSend').onclick = async () => {
+    await copyText(Cal.EVENTS_PROMPT);
+    const P = window.Capacitor?.Plugins;
+    if (isNative && P?.Share) { try { await P.Share.share({ text: Cal.EVENTS_PROMPT, dialogTitle: 'Choisis Claude' }); return; } catch {} }
+    toast('Consigne copiée : colle-la dans Claude avec ton document');
+  };
+  $('impCopy').onclick = async () => toast(await copyText(Cal.EVENTS_PROMPT) ? 'Consigne copiée ✓' : 'Copie impossible');
+  $('impPasteBtn').onclick = async () => { try { const t = await navigator.clipboard.readText(); if (t) $('importPaste').value = t; } catch { $('importPaste').focus(); toast('Appui long dans la zone → Coller'); } };
+  $('impRead').onclick = () => {
+    const list = Cal.parseClaudeEvents($('importPaste').value || '');
+    if (!list) return toast('Aucun événement trouvé. Copie le bloc de code json de Claude.');
+    imported = list; importSel = new Set(list.map((_, i) => i)); renderImport();
+    if (!list.length) toast('Claude n\'a trouvé aucun événement');
+  };
+  autosize($('eDesc'));
+  // Agenda déjà autorisé : précharge les événements à venir (widget, coach)
+  if (Cal.calSettings().enabled) refreshUpcoming();
+}
+
+// Réglages : choix des agendas affichés et de l'agenda par défaut
+export async function renderCalendarSettings(el) {
+  const s = Cal.calSettings();
+  if (!s.enabled) { el.innerHTML = `<div class="hint">Non connecté. Ouvre l'Agenda pour autoriser l'accès.</div>`; return; }
+  const cals = await Cal.listCalendars(true);
+  const def = await Cal.defaultCalendarId();
+  el.innerHTML = cals.length ? cals.map(c => `
+    <div class="cal-row"><span class="dot" style="background:${c.color}"></span><div class="cal-name">${esc(c.title)}<small>${esc(c.account || '')}${c.id === def ? ' · par défaut' : ''}</small></div>
+      ${c.writable ? `<button class="text-btn small" data-cal-def="${esc(c.id)}">${c.id === def ? '★' : '☆'}</button>` : ''}
+      <button class="switch ${s.hidden.includes(c.id) ? '' : 'on'}" data-cal-toggle="${esc(c.id)}" aria-label="Afficher"></button></div>`).join('')
+    + '<div class="hint">★ = agenda utilisé pour les nouveaux événements.</div>'
+    : '<div class="hint">Aucun agenda trouvé sur le téléphone. Vérifie la synchronisation de ton compte Google.</div>';
+  el.onclick = (e) => {
+    const t = e.target.closest('[data-cal-toggle]');
+    if (t) { const id = t.dataset.calToggle; s.hidden = s.hidden.includes(id) ? s.hidden.filter(x => x !== id) : [...s.hidden, id]; save(); loadedKey = ''; renderCalendarSettings(el); refreshUpcoming(); }
+    const d = e.target.closest('[data-cal-def]');
+    if (d) { s.defaultId = d.dataset.calDef; save(); renderCalendarSettings(el); }
+  };
+}

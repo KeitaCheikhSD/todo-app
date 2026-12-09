@@ -6,11 +6,13 @@ import * as R from './routines.js';
 import * as G from './goals.js';
 import * as N from './notes.js';
 import * as C from './coach.js';
+import * as A from './agenda.js';
 import { scheduleSync, syncNow, initNotifications, exportBackup, parseBackup, isNative } from './native.js';
 
 let page = 'tasks'; // tasks | routines | goals | notes | settings
 const PAGES = {
   tasks: { title: null },
+  agenda: { title: 'Agenda' },
   routines: { title: 'Routines' },
   goals: { title: 'Vision' },
   notes: { title: 'Notes' },
@@ -34,6 +36,7 @@ function render() {
     sub = T.renderTasks(main);
   } else {
     $('viewTitle').textContent = PAGES[page].title;
+    if (page === 'agenda') sub = A.renderAgenda(main);
     if (page === 'routines') sub = R.renderRoutines(main);
     if (page === 'goals') sub = G.renderGoals(main);
     if (page === 'notes') sub = N.renderNotes(main);
@@ -56,7 +59,7 @@ function renderDrawer() {
   const rLeft = rToday.filter(r => !routineDone(r)).length;
   const item = (id, emoji, label, count) => `<button class="d-item ${page === id ? 'on' : ''}" data-go="${id}"><span class="d-emoji">${emoji}</span>${label}${count ? `<span class="d-count">${count}</span>` : ''}</button>`;
   $('drawerNav').innerHTML =
-    item('tasks', '✅', 'Tâches', open) + item('routines', '🔁', 'Routines', rLeft) +
+    item('tasks', '✅', 'Tâches', open) + item('agenda', '📅', 'Agenda') + item('routines', '🔁', 'Routines', rLeft) +
     item('goals', '🎯', 'Vision', goals) + item('notes', '📝', 'Notes', state.notes.length) + item('coach', '✨', 'Coach Claude');
   R.renderDrawerRoutines($('drawerRoutines'));
   $('drawerRoutinesTitle').textContent = rToday.length ? `Routines du jour · ${rToday.length - rLeft}/${rToday.length}` : 'Routines du jour';
@@ -113,6 +116,10 @@ function renderSettings(main) {
       <input type="file" id="sFile" accept="application/json,.json" hidden>
     </div>
     <div class="card">
+      <div class="card-title">Agendas affichés</div>
+      <div id="sCalendars"></div>
+    </div>
+    <div class="card">
       <div class="card-title">Widget</div>
       <div class="hint">Appui long sur l'écran d'accueil → Widgets → « Mes tâches » pour voir tes tâches et routines du jour.</div>
     </div>
@@ -131,12 +138,14 @@ function renderSettings(main) {
     } catch (e) { toast('Fichier invalide'); }
     $('sFile').value = '';
   };
+  A.renderCalendarSettings($('sCalendars'));
   return '';
 }
 
 // ---------- Événements ----------
 function onMainClick(e) {
   if (page === 'tasks') return T.onMainClick(e);
+  if (page === 'agenda') return A.onAgendaClick(e);
   if (page === 'routines') return R.onRoutineClick(e);
   if (page === 'goals') return G.onGoalsClick(e);
   if (page === 'notes') return N.onNotesClick(e);
@@ -149,6 +158,7 @@ function init() {
   G.initGoals(render, (t, preset) => T.openTask(t, preset));
   N.initNotes(render);
   C.initCoach(render);
+  A.initAgenda(render, (t) => T.openTask(t), null);
   T.attachGestures($('main'));
 
   $('main').addEventListener('click', onMainClick);
@@ -159,6 +169,7 @@ function init() {
   });
   $('fab').onclick = () => {
     if (page === 'tasks') T.openTask();
+    if (page === 'agenda') A.openAdd();
     if (page === 'routines') R.openRoutine();
     if (page === 'goals') G.openGoal();
     if (page === 'notes') N.openNote();
@@ -192,7 +203,7 @@ function init() {
     else if (T.view !== 'all') { T.setView('all'); render(); }
     else App.exitApp();
   });
-  App?.addListener('appStateChange', ({ isActive }) => { if (isActive) { render(); syncNow(); } });
+  App?.addListener('appStateChange', ({ isActive }) => { if (isActive) { A.invalidate(); A.refreshUpcoming(); render(); syncNow(); } });
 
   // Actions depuis les notifications
   initNotifications({

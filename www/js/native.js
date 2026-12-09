@@ -1,4 +1,5 @@
 // Tout ce qui touche à Android : notifications, widget, partage de fichiers
+import { getUpcoming } from './calendar.js';
 import { state, save, nextId, parseDay, addDays, isoDay, todayIso, routineAppliesOn, periodKey, HORIZONS } from './store.js';
 
 const P = window.Capacitor?.Plugins || {};
@@ -144,7 +145,8 @@ export function updateWidget() {
   if (!P.Preferences) return;
   const tasks = state.tasks.filter(t => !t.done && t.due).map(t => ({ t: t.title, d: t.due, h: t.dueTime || '', p: t.priority }));
   const routines = state.routines.map(r => ({ t: r.title, f: r.freq, days: r.days, w: r.weekday ?? 1, m: r.monthDay || 1, done: Object.keys(r.log).slice(-40) }));
-  P.Preferences.set({ key: 'widget_data', value: JSON.stringify({ tasks, routines }) }).catch(() => {});
+  const events = getUpcoming().slice(0, 80).map(e => ({ t: e.title, d: e.startDay, e: e.endDay, h: e.allDay ? '' : new Date(e.start).toTimeString().slice(0, 5) }));
+  P.Preferences.set({ key: 'widget_data', value: JSON.stringify({ tasks, routines, events }) }).catch(() => {});
 }
 
 // ---------- Export / import ----------
