@@ -4,4 +4,5 @@
     <string name="title_activity_main">Mes tâches</string>
     <string name="package_name">com.keita.todo</string>
     <string name="custom_url_scheme">com.keita.todo</string>
+    <string name="widget_description">Tâches et routines du jour</string>
 </resources>

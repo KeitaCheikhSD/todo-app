@@ -24,6 +24,18 @@
 
         </activity>
 
+        <receiver
+            android:name=".TodoWidget"
+            android:label="Mes tâches"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -38,4 +50,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Rappels à l'heure exacte (appli perso, hors Play Store) -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 </manifest>

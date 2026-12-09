@@ -1,6 +1,14 @@
 # Mes tâches
 
-To-do list Android personnelle : listes, priorités, échéances et rappels (notifications). Les données restent sur le téléphone.
+To-do list Android personnelle. Les données restent sur le téléphone.
+
+- **Tâches** : listes, priorités, échéances, rappels, sous-tâches, swipe (→ fait, ← supprimer), appui long pour réordonner
+- **Routines** : tâches récurrentes (jours choisis, hebdo, mensuelles) avec série, checklist du jour dans le menu latéral
+- **Vision** : objectifs court / moyen / long terme, étapes, tâches liées, rappels d'échéance et de suivi, carte mentale
+- **Notes** : prise de notes avec épinglage et recherche
+- **Rappel quotidien**, boutons « Fait » / « Dans 1 h » dans les notifications
+- **Widget** d'écran d'accueil (tâches et routines du jour)
+- **Sauvegarde** : export / import JSON dans Réglages
 
 ## Installer
 1. Ouvre la page **Releases** du repo depuis ton téléphone.
@@ -10,4 +18,4 @@ To-do list Android personnelle : listes, priorités, échéances et rappels (not
 Chaque push sur `main` recompile l'APK (onglet **Actions**) et publie une nouvelle release. Les mises à jour s'installent par-dessus l'ancienne version sans perdre tes tâches.
 
 ## Modifier l'appli
-Tout le code de l'interface est dans `www/index.html`.
+L'interface est dans `www/` (HTML, `css/app.css`, modules `js/`). Le widget natif est dans `android/app/src/main/java/com/keita/todo/TodoWidget.java`.

@@ -1,0 +1,172 @@
+// Tout ce qui touche à Android : notifications, widget, partage de fichiers
+import { state, save, nextId, parseDay, addDays, isoDay, todayIso, routineAppliesOn, periodKey, HORIZONS } from './store.js';
+
+const P = window.Capacitor?.Plugins || {};
+export const isNative = !!window.Capacitor?.isNativePlatform?.();
+const LN = isNative ? P.LocalNotifications : null;
+
+const DIGEST_BASE = 900000;     // rappel quotidien : 900000..900013
+const ROUTINE_BASE = 2000000;   // routines : 2000000 + nid*20 + jour
+const DAYS_AHEAD = 14;
+
+// ---------- Permissions ----------
+let permAsked = false, permOk = null;
+async function ensurePermission() {
+  if (!LN) return false;
+  if (permOk) return true;
+  try {
+    let p = await LN.checkPermissions();
+    if (p.display !== 'granted' && !permAsked) { permAsked = true; p = await LN.requestPermissions(); }
+    permOk = p.display === 'granted';
+  } catch { permOk = false; }
+  return permOk;
+}
+
+// ---------- Calcul de toutes les notifications à programmer ----------
+const at = (iso, hm) => { const d = parseDay(iso); const [h, m] = (hm || '09:00').split(':').map(Number); d.setHours(h, m, 0, 0); return d; };
+
+export function taskReminderDate(t) {
+  if (t.reminder == null || !t.due) return null;
+  return new Date(at(t.due, t.dueTime).getTime() - t.reminder * 60000);
+}
+export function goalReminderDate(g) {
+  if (g.reminder == null || !g.due) return null;
+  return new Date(at(g.due, '09:00').getTime() - g.reminder * 864e5);
+}
+
+function buildNotifications() {
+  const now = new Date();
+  const out = [];
+  const listName = (id) => state.lists.find(l => l.id === id)?.name;
+
+  for (const t of state.tasks) {
+    if (t.done) continue;
+    let when = t.snoozeUntil && t.snoozeUntil > now.getTime() ? new Date(t.snoozeUntil) : taskReminderDate(t);
+    if (!when || when <= now) continue;
+    if (!t.notifId) t.notifId = nextId();
+    out.push({
+      id: t.notifId, title: t.title,
+      body: [listName(t.listId), t.dueTime ? 'Échéance à ' + t.dueTime : null, t.subtasks?.length ? `${t.subtasks.filter(s => s.done).length}/${t.subtasks.length} sous-tâches` : null].filter(Boolean).join(' · ') || 'Rappel',
+      schedule: { at: when, allowWhileIdle: true },
+      actionTypeId: 'TASK', extra: { kind: 'task', id: t.id }, smallIcon: 'ic_stat_notify',
+    });
+  }
+
+  for (const g of state.goals) {
+    if (g.done) continue;
+    const when = goalReminderDate(g);
+    const hz = HORIZONS.find(h => h.id === g.horizon)?.name || 'Objectif';
+    if (when && when > now) {
+      if (!g.notifId) g.notifId = nextId();
+      out.push({ id: g.notifId, title: '🎯 ' + g.title, body: `${hz} · échéance le ${parseDay(g.due).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`, schedule: { at: when, allowWhileIdle: true }, extra: { kind: 'goal', id: g.id }, smallIcon: 'ic_stat_notify' });
+    }
+    if (g.review) {
+      if (!g.reviewId) g.reviewId = nextId();
+      const on = g.review === 'weekly' ? { weekday: 2, hour: 9, minute: 0 } : { day: 1, hour: 9, minute: 0 };
+      out.push({ id: g.reviewId, title: '🎯 Point sur ton objectif', body: `${g.title} — où en es-tu ?`, schedule: { on, allowWhileIdle: true }, extra: { kind: 'goal', id: g.id }, smallIcon: 'ic_stat_notify' });
+    }
+  }
+
+  const today = parseDay(todayIso());
+  for (const r of state.routines) {
+    if (!r.reminder || !r.time) continue;
+    if (!r.nid) r.nid = nextId();
+    for (let i = 0; i < DAYS_AHEAD; i++) {
+      const d = addDays(today, i);
+      if (!routineAppliesOn(r, d)) continue;
+      if (r.log[periodKey(r, d)]) continue;
+      const when = at(isoDay(d), r.time);
+      if (when <= now) continue;
+      out.push({ id: ROUTINE_BASE + r.nid * 20 + i, title: '🔁 ' + r.title, body: 'Routine du jour', schedule: { at: when, allowWhileIdle: true }, actionTypeId: 'ROUTINE', extra: { kind: 'routine', id: r.id, period: periodKey(r, d) }, smallIcon: 'ic_stat_notify' });
+    }
+  }
+
+  const daily = state.settings.daily;
+  if (daily.on) {
+    for (let i = 0; i < DAYS_AHEAD; i++) {
+      const d = addDays(today, i), iso = isoDay(d);
+      const when = at(iso, daily.time);
+      if (when <= now) continue;
+      const due = state.tasks.filter(t => !t.done && t.due && t.due <= iso);
+      const late = due.filter(t => t.due < iso).length;
+      const routines = state.routines.filter(r => (r.freq === 'daily' ? r.days.includes(d.getDay()) : routineAppliesOn(r, d)) && !r.log[periodKey(r, d)]);
+      const parts = [];
+      if (due.length) parts.push(`${due.length} tâche${due.length > 1 ? 's' : ''}${late ? ` (dont ${late} en retard)` : ''}`);
+      if (routines.length) parts.push(`${routines.length} routine${routines.length > 1 ? 's' : ''}`);
+      const names = due.sort((a, b) => b.priority - a.priority).slice(0, 3).map(t => t.title).join(', ');
+      out.push({
+        id: DIGEST_BASE + i, title: '☀️ Ta journée',
+        body: parts.length ? parts.join(' · ') + (names ? ' — ' + names : '') : 'Rien de prévu aujourd\'hui. Profite !',
+        schedule: { at: when, allowWhileIdle: true }, extra: { kind: 'digest' }, smallIcon: 'ic_stat_notify',
+      });
+    }
+  }
+  return out;
+}
+
+// Re-synchronise toutes les notifications (appelé après chaque changement)
+let syncTimer, syncing = false;
+export function scheduleSync() { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 600); }
+export async function syncNow() {
+  updateWidget();
+  if (!LN || syncing) return;
+  syncing = true;
+  try {
+    const before = state.nextNotifId;
+    const list = buildNotifications();
+    if (state.nextNotifId !== before) save();
+    const pending = await LN.getPending();
+    if (pending.notifications?.length) await LN.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
+    if (list.length && await ensurePermission()) await LN.schedule({ notifications: list });
+  } catch (e) { console.error('sync notifications', e); }
+  finally { syncing = false; }
+}
+
+// ---------- Actions depuis la notification ----------
+export async function initNotifications(handlers) {
+  if (!LN) return;
+  try {
+    await LN.registerActionTypes({ types: [
+      { id: 'TASK', actions: [{ id: 'done', title: '✓ Fait' }, { id: 'snooze', title: 'Dans 1 h' }] },
+      { id: 'ROUTINE', actions: [{ id: 'done', title: '✓ Fait' }] },
+    ] });
+  } catch {}
+  LN.addListener('localNotificationActionPerformed', (ev) => {
+    const ex = ev.notification?.extra || {};
+    handlers[ex.kind]?.(ev.actionId, ex);
+  });
+  try { await LN.createChannel?.({ id: 'default', name: 'Rappels', importance: 4, vibration: true }); } catch {}
+}
+
+// ---------- Widget d'écran d'accueil ----------
+// Le widget natif lit ces données dans les préférences partagées (CapacitorStorage)
+export function updateWidget() {
+  if (!P.Preferences) return;
+  const tasks = state.tasks.filter(t => !t.done && t.due).map(t => ({ t: t.title, d: t.due, h: t.dueTime || '', p: t.priority }));
+  const routines = state.routines.map(r => ({ t: r.title, f: r.freq, days: r.days, w: r.weekday ?? 1, m: r.monthDay || 1, done: Object.keys(r.log).slice(-40) }));
+  P.Preferences.set({ key: 'widget_data', value: JSON.stringify({ tasks, routines }) }).catch(() => {});
+}
+
+// ---------- Export / import ----------
+export async function exportBackup() {
+  const json = JSON.stringify({ app: 'mes-taches', exportedAt: new Date().toISOString(), data: state }, null, 1);
+  const name = `mes-taches-${todayIso()}.json`;
+  if (isNative && P.Filesystem && P.Share) {
+    const res = await P.Filesystem.writeFile({ path: name, data: json, directory: 'CACHE', encoding: 'utf8' });
+    await P.Share.share({ title: 'Sauvegarde Mes tâches', text: 'Sauvegarde de mes tâches', files: [res.uri], dialogTitle: 'Enregistrer la sauvegarde' });
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  state.settings.lastExport = Date.now();
+  save();
+}
+
+export function parseBackup(text) {
+  const obj = JSON.parse(text);
+  const data = obj?.app === 'mes-taches' ? obj.data : obj;
+  if (!data || !Array.isArray(data.tasks)) throw new Error('Fichier non reconnu');
+  return data;
+}

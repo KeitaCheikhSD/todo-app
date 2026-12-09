@@ -5,134 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#14161c">
 <title>Mes tâches</title>
-<style>
-  :root {
-    --bg: #f4f2ee; --surface: #ffffff; --surface-2: #ebe8e2; --text: #1d1f24; --muted: #767880;
-    --line: #dedad3; --accent: #2f6f5e; --accent-ink: #ffffff;
-    --p3: #d1495b; --p2: #e09f3e; --p1: #4a7fb5; --danger: #c0392b;
-    --radius: 14px; --shadow: 0 6px 24px rgba(0,0,0,.10);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #14161c; --surface: #1d2028; --surface-2: #272b35; --text: #eceef2; --muted: #9196a1;
-      --line: #2e323d; --accent: #5fb49c; --accent-ink: #0c1512; --shadow: 0 6px 24px rgba(0,0,0,.45);
-    }
-  }
-  [hidden] { display: none !important; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; }
-  body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg); color: var(--text); font-size: 16px;
-    padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
-  }
-  button, input, select, textarea { font: inherit; color: inherit; }
-  button { cursor: pointer; border: none; background: none; }
-
-  header { padding: 20px 18px 6px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-  header h1 { margin: 0; font-size: 28px; letter-spacing: -.02em; }
-  header .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
-  .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
-  .icon-btn:active { background: var(--surface-2); }
-
-  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 18px 12px; scrollbar-width: none; }
-  .chips::-webkit-scrollbar { display: none; }
-  .chip {
-    flex: none; padding: 8px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
-    font-size: 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap;
-  }
-  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
-  .chip .count { color: var(--muted); font-size: 12px; }
-  .chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
-  .chip.active .count { color: inherit; opacity: .7; }
-  .chip.add { color: var(--muted); border-style: dashed; }
-
-  main { padding: 0 14px 120px; }
-  .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 6px 8px; display: flex; align-items: center; gap: 6px; }
-  .section-title button { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; padding: 0; display: flex; align-items: center; gap: 6px; }
-
-  .task {
-    background: var(--surface); border-radius: var(--radius); padding: 12px 12px 12px 10px; margin-bottom: 8px;
-    display: flex; gap: 10px; align-items: flex-start; position: relative; overflow: hidden;
-    border-left: 4px solid transparent; animation: pop .18s ease-out;
-  }
-  @keyframes pop { from { transform: scale(.98); opacity: 0; } }
-  .task.p3 { border-left-color: var(--p3); } .task.p2 { border-left-color: var(--p2); } .task.p1 { border-left-color: var(--p1); }
-  .check {
-    flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--muted); margin-top: 1px;
-    display: grid; place-items: center; transition: .15s;
-  }
-  .task.done .check { background: var(--accent); border-color: var(--accent); }
-  .check svg { opacity: 0; } .task.done .check svg { opacity: 1; }
-  .task-body { flex: 1; min-width: 0; }
-  .task-title { line-height: 1.35; word-wrap: break-word; }
-  .task.done .task-title { text-decoration: line-through; color: var(--muted); }
-  .task-notes { font-size: 13px; color: var(--muted); margin-top: 3px; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .meta { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
-  .meta span { display: inline-flex; align-items: center; gap: 4px; }
-  .meta .late { color: var(--danger); font-weight: 600; }
-  .meta .today { color: var(--accent); font-weight: 600; }
-
-  .empty { text-align: center; color: var(--muted); padding: 60px 20px; }
-  .empty .big { font-size: 40px; margin-bottom: 8px; }
-
-  .fab {
-    position: fixed; right: 20px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 60px; height: 60px; border-radius: 20px;
-    background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow); display: grid; place-items: center; z-index: 5;
-  }
-  .fab:active { transform: scale(.95); }
-
-  /* Bottom sheet */
-  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: .2s; z-index: 10; }
-  .backdrop.open { opacity: 1; pointer-events: auto; }
-  .sheet {
-    position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 22px 22px 0 0; z-index: 11;
-    padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .25s cubic-bezier(.2,.8,.2,1);
-    max-height: 92vh; overflow-y: auto;
-  }
-  .sheet.open { transform: none; }
-  .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: 0 auto 12px; }
-  .sheet h2 { margin: 0 0 12px; font-size: 18px; }
-  .field { margin-bottom: 14px; }
-  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-  .input {
-    width: 100%; background: var(--surface-2); border: 1px solid transparent; border-radius: 12px; padding: 12px; outline: none;
-  }
-  .input:focus { border-color: var(--accent); }
-  textarea.input { resize: none; min-height: 64px; }
-  .row { display: flex; gap: 10px; } .row > * { flex: 1; min-width: 0; }
-  .seg { display: flex; background: var(--surface-2); border-radius: 12px; padding: 4px; gap: 4px; }
-  .seg button { flex: 1; padding: 9px 4px; border-radius: 9px; font-size: 14px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-  .seg .dot { width: 8px; height: 8px; border-radius: 50%; }
-  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 10px; }
-  .switch { width: 46px; height: 28px; border-radius: 999px; background: var(--line); position: relative; transition: .2s; flex: none; }
-  .switch::after { content: ""; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
-  .switch.on { background: var(--accent); } .switch.on::after { left: 21px; }
-  .actions { display: flex; gap: 10px; margin-top: 6px; }
-  .btn { flex: 1; padding: 14px; border-radius: 14px; font-weight: 600; }
-  .btn.primary { background: var(--accent); color: var(--accent-ink); }
-  .btn.ghost { background: var(--surface-2); }
-  .btn.danger { background: transparent; color: var(--danger); flex: none; padding: 14px 10px; }
-  .colors { display: flex; gap: 10px; flex-wrap: wrap; }
-  .colors button { width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; }
-  .colors button.on { border-color: var(--text); }
-  .hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
-
-  .toast {
-    position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
-    background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: 12px; font-size: 14px; opacity: 0; transition: .2s;
-    z-index: 20; display: flex; gap: 14px; white-space: nowrap; align-items: center; max-width: 90vw; pointer-events: none;
-  }
-  .toast.show { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
-  .toast button { color: var(--accent); font-weight: 700; }
-  @media (prefers-color-scheme: light) { .toast button { color: #8fd3bf; } }
-</style>
+<link rel="stylesheet" href="css/app.css">
 </head>
-<body>
+<body data-page="tasks">
 
 <header>
-  <div>
+  <button class="icon-btn" id="menuBtn" aria-label="Menu">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+  </button>
+  <div class="titles">
     <h1 id="viewTitle">Toutes</h1>
     <div class="sub" id="viewSub"></div>
   </div>
@@ -144,47 +25,61 @@
 <nav class="chips" id="chips"></nav>
 <main id="main"></main>
 
-<button class="fab" id="fab" aria-label="Nouvelle tâche">
+<button class="fab" id="fab" aria-label="Ajouter">
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
 </button>
 
+<!-- Menu latéral -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-brand">
+    <span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l5 5 9-10"/></svg></span>
+    Mes tâches
+  </div>
+  <nav id="drawerNav"></nav>
+  <div class="d-sep"></div>
+  <button class="d-title" id="drawerRoutinesTitle">Routines du jour</button>
+  <div class="d-routines" id="drawerRoutines"></div>
+  <div class="grow"></div>
+  <div class="d-sep"></div>
+  <button class="d-item" id="drawerSettings" data-go="settings"><span class="d-emoji">⚙️</span>Réglages</button>
+</aside>
+
 <div class="backdrop" id="backdrop"></div>
 
-<!-- Task sheet -->
+<!-- Tâche -->
 <section class="sheet" id="taskSheet" aria-modal="true">
   <div class="grab"></div>
   <h2 id="taskSheetTitle">Nouvelle tâche</h2>
+  <div class="field"><input class="input" id="fTitle" placeholder="Que faut-il faire ?" maxlength="200" autocomplete="off"></div>
+  <div class="field"><textarea class="input" id="fNotes" placeholder="Notes (facultatif)" rows="1"></textarea></div>
   <div class="field">
-    <input class="input" id="fTitle" placeholder="Que faut-il faire ?" maxlength="200" autocomplete="off">
-  </div>
-  <div class="field">
-    <textarea class="input" id="fNotes" placeholder="Notes (facultatif)"></textarea>
+    <label>Sous-tâches</label>
+    <div id="fSubs"></div>
+    <div class="sub-add">
+      <input class="input" id="fSubAdd" placeholder="Ajouter une sous-tâche" autocomplete="off">
+      <button class="icon-btn" id="fSubAddBtn" aria-label="Ajouter"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
   </div>
   <div class="field">
     <label>Priorité</label>
     <div class="seg" id="fPriority">
-      <button data-p="0">Aucune</button>
-      <button data-p="1"><span class="dot" style="background:var(--p1)"></span>Basse</button>
-      <button data-p="2"><span class="dot" style="background:var(--p2)"></span>Moyenne</button>
-      <button data-p="3"><span class="dot" style="background:var(--p3)"></span>Haute</button>
+      <button data-v="0">Aucune</button>
+      <button data-v="1"><span class="dot" style="background:var(--p1)"></span>Basse</button>
+      <button data-v="2"><span class="dot" style="background:var(--p2)"></span>Moy.</button>
+      <button data-v="3"><span class="dot" style="background:var(--p3)"></span>Haute</button>
     </div>
   </div>
-  <div class="field">
-    <label>Liste</label>
-    <select class="input" id="fList"></select>
+  <div class="row">
+    <div class="field"><label>Liste</label><select class="input" id="fList"></select></div>
+    <div class="field" id="goalField"><label>Objectif</label><select class="input" id="fGoal"></select></div>
   </div>
   <div class="field">
     <label>Échéance</label>
-    <div class="row">
-      <input class="input" type="date" id="fDue">
-      <input class="input" type="time" id="fTime">
-    </div>
+    <div class="row"><input class="input" type="date" id="fDue"><input class="input" type="time" id="fTime"></div>
   </div>
   <div class="toggle-row">
-    <div>
-      <div>Rappel</div>
-      <div class="hint" id="reminderHint">Notification à l'heure choisie</div>
-    </div>
+    <div><div>Rappel</div><div class="hint" id="reminderHint">Notification à l'heure choisie</div></div>
     <button class="switch" id="fReminderToggle" aria-label="Activer le rappel"></button>
   </div>
   <div class="field" id="reminderField" hidden>
@@ -203,17 +98,12 @@
   </div>
 </section>
 
-<!-- List sheet -->
+<!-- Liste -->
 <section class="sheet" id="listSheet" aria-modal="true">
   <div class="grab"></div>
   <h2 id="listSheetTitle">Nouvelle liste</h2>
-  <div class="field">
-    <input class="input" id="lName" placeholder="Nom de la liste" maxlength="40" autocomplete="off">
-  </div>
-  <div class="field">
-    <label>Couleur</label>
-    <div class="colors" id="lColors"></div>
-  </div>
+  <div class="field"><input class="input" id="lName" placeholder="Nom de la liste" maxlength="40" autocomplete="off"></div>
+  <div class="field"><label>Couleur</label><div class="colors" id="lColors"></div></div>
   <div class="actions">
     <button class="btn danger" id="deleteListBtn" hidden>Supprimer</button>
     <button class="btn ghost" data-close>Annuler</button>
@@ -221,357 +111,97 @@
   </div>
 </section>
 
+<!-- Routine -->
+<section class="sheet" id="routineSheet" aria-modal="true">
+  <div class="grab"></div>
+  <h2 id="routineSheetTitle">Nouvelle routine</h2>
+  <div class="field"><input class="input" id="rTitle" placeholder="Ex. : 20 min de sport, lire, arroser les plantes" maxlength="120" autocomplete="off"></div>
+  <div class="field">
+    <label>Fréquence</label>
+    <div class="seg" id="rFreq"><button data-v="daily">Quotidienne</button><button data-v="weekly">Hebdo</button><button data-v="monthly">Mensuelle</button></div>
+  </div>
+  <div class="field" id="rDaysField">
+    <label id="rDaysLabel">Jours</label>
+    <div class="days" id="rDays"></div>
+    <div class="presets" id="rPresets"><button data-preset="all">Tous les jours</button><button data-preset="week">En semaine</button><button data-preset="weekend">Week-end</button></div>
+  </div>
+  <div class="field" id="rMonthField" hidden>
+    <label>Jour du mois</label>
+    <input class="input" type="number" id="rMonthDay" min="1" max="31" value="1">
+  </div>
+  <div class="field"><label>Heure (facultatif)</label><input class="input" type="time" id="rTime"></div>
+  <div class="toggle-row">
+    <div><div>Rappel</div><div class="hint">Notification à l'heure choisie, sauf si c'est déjà fait</div></div>
+    <button class="switch" id="rReminder" aria-label="Rappel"></button>
+  </div>
+  <div class="actions">
+    <button class="btn danger" id="deleteRoutineBtn" hidden>Supprimer</button>
+    <button class="btn ghost" data-close>Annuler</button>
+    <button class="btn primary" id="saveRoutineBtn">Enregistrer</button>
+  </div>
+</section>
+
+<!-- Objectif -->
+<section class="sheet" id="goalSheet" aria-modal="true">
+  <div class="grab"></div>
+  <h2 id="goalSheetTitle">Nouvel objectif</h2>
+  <div class="field"><input class="input" id="gTitle" placeholder="Ex. : Courir un semi-marathon" maxlength="120" autocomplete="off"></div>
+  <div class="field"><textarea class="input" id="gDesc" placeholder="Pourquoi c'est important pour toi ?" rows="1"></textarea></div>
+  <div class="field">
+    <label>Horizon</label>
+    <div class="seg" id="gHorizon"><button data-v="short">Court terme</button><button data-v="mid">Moyen terme</button><button data-v="long">Long terme</button></div>
+  </div>
+  <div class="row">
+    <div class="field"><label>Échéance</label><input class="input" type="date" id="gDue"></div>
+    <div class="field"><label>Rappel d'échéance</label>
+      <select class="input" id="gReminder">
+        <option value="">Aucun</option><option value="0">Le jour même</option><option value="1">1 jour avant</option>
+        <option value="7">1 semaine avant</option><option value="30">1 mois avant</option>
+      </select>
+    </div>
+  </div>
+  <div class="field"><label>Rappel de suivi</label>
+    <select class="input" id="gReview">
+      <option value="">Aucun</option><option value="weekly">Chaque lundi à 9:00</option><option value="monthly">Le 1er de chaque mois à 9:00</option>
+    </select>
+  </div>
+  <div class="field">
+    <label>Étapes</label>
+    <div id="gSteps"></div>
+    <div class="sub-add">
+      <input class="input" id="gStepAdd" placeholder="Ajouter une étape" autocomplete="off">
+      <button class="icon-btn" id="gStepAddBtn" aria-label="Ajouter"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+  </div>
+  <div class="field">
+    <label>Tâches liées</label>
+    <div id="gLinked"></div>
+    <button class="btn ghost wide" id="gAddTask">+ Créer une tâche pour cet objectif</button>
+  </div>
+  <button class="btn ghost wide" id="gDoneBtn" hidden>🎉 Objectif atteint</button>
+  <div class="actions">
+    <button class="btn danger" id="deleteGoalBtn" hidden>Supprimer</button>
+    <button class="btn ghost" data-close>Annuler</button>
+    <button class="btn primary" id="saveGoalBtn">Enregistrer</button>
+  </div>
+</section>
+
+<!-- Note -->
+<section class="sheet note-sheet" id="noteSheet" aria-modal="true">
+  <div class="grab"></div>
+  <div class="note-bar">
+    <button class="text-btn danger" id="nDelete">Supprimer</button>
+    <span class="hint" id="nMeta"></span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="nPin" aria-label="Épingler"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg></button>
+    <button class="text-btn" id="nDone">OK</button>
+  </div>
+  <input class="note-title-in" id="nTitle" placeholder="Titre" maxlength="140" autocomplete="off">
+  <textarea class="note-body-in" id="nBody" placeholder="Écris ta note…"></textarea>
+</section>
+
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastAction"></button></div>
 
-<script>
-(() => {
-  'use strict';
-
-  // ---------- Storage ----------
-  const KEY = 'todo-app-v1';
-  const COLORS = ['#2f6f5e', '#4a7fb5', '#8e5bd6', '#d1495b', '#e09f3e', '#3aa3a3', '#7a7f8a'];
-  const defaultState = () => ({
-    lists: [
-      { id: 'perso', name: 'Perso', color: '#4a7fb5' },
-      { id: 'travail', name: 'Travail', color: '#e09f3e' },
-      { id: 'courses', name: 'Courses', color: '#2f6f5e' },
-    ],
-    tasks: [],
-    showDone: false,
-    nextNotifId: 1,
-  });
-  let state;
-  try { state = JSON.parse(localStorage.getItem(KEY)) || defaultState(); } catch { state = defaultState(); }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
-
-  let view = 'all'; // 'all' | 'today' | 'late' | <listId>
-  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-  // ---------- Notifications (Capacitor) ----------
-  const LN = window.Capacitor?.Plugins?.LocalNotifications;
-  const isNative = !!(window.Capacitor?.isNativePlatform?.() && LN);
-
-  async function ensurePermission() {
-    if (!isNative) return false;
-    try {
-      let p = await LN.checkPermissions();
-      if (p.display !== 'granted') p = await LN.requestPermissions();
-      if (p.display !== 'granted') return false;
-      try {
-        const ex = await LN.checkExactNotificationSetting?.();
-        if (ex && ex.exact_alarm && ex.exact_alarm !== 'granted') {
-          toast('Autorise les « alarmes exactes » pour des rappels à l\'heure');
-          await LN.changeExactNotificationSetting?.();
-        }
-      } catch {}
-      return true;
-    } catch { return false; }
-  }
-
-  async function cancelReminder(t) {
-    if (!isNative || !t.notifId) return;
-    try { await LN.cancel({ notifications: [{ id: t.notifId }] }); } catch {}
-  }
-
-  async function scheduleReminder(t) {
-    await cancelReminder(t);
-    const at = reminderDate(t);
-    if (!at || t.done || at <= new Date()) return;
-    if (!isNative) return;
-    if (!(await ensurePermission())) { toast('Notifications refusées : rappel non programmé'); return; }
-    if (!t.notifId) { t.notifId = state.nextNotifId++; save(); }
-    const list = state.lists.find(l => l.id === t.listId);
-    try {
-      await LN.schedule({ notifications: [{
-        id: t.notifId,
-        title: t.title,
-        body: [list?.name, t.dueTime ? 'Échéance à ' + t.dueTime : 'Échéance aujourd\'hui'].filter(Boolean).join(' · '),
-        schedule: { at, allowWhileIdle: true },
-        extra: { taskId: t.id },
-      }] });
-    } catch (e) { toast('Impossible de programmer le rappel'); }
-  }
-
-  function reminderDate(t) {
-    if (t.reminder == null || !t.due) return null;
-    const [y, m, d] = t.due.split('-').map(Number);
-    const [hh, mm] = (t.dueTime || '09:00').split(':').map(Number);
-    return new Date(new Date(y, m - 1, d, hh, mm).getTime() - t.reminder * 60000);
-  }
-
-  // ---------- Dates ----------
-  const pad = (n) => String(n).padStart(2, '0');
-  const isoDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const todayIso = () => isoDay(new Date());
-  function dueInfo(t) {
-    if (!t.due) return null;
-    const today = todayIso();
-    const tomorrow = isoDay(new Date(Date.now() + 864e5));
-    const [y, m, d] = t.due.split('-').map(Number);
-    const date = new Date(y, m - 1, d);
-    let label;
-    if (t.due === today) label = "Aujourd'hui";
-    else if (t.due === tomorrow) label = 'Demain';
-    else label = date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', ...(y !== new Date().getFullYear() && { year: 'numeric' }) });
-    if (t.dueTime) label += ' · ' + t.dueTime;
-    let cls = '';
-    if (!t.done) {
-      if (t.due < today) cls = 'late';
-      else if (t.due === today) cls = 'today';
-    }
-    return { label, cls };
-  }
-  const isLate = (t) => !t.done && t.due && (t.due < todayIso() || (t.due === todayIso() && t.dueTime && t.dueTime < new Date().toTimeString().slice(0, 5)));
-
-  // ---------- Rendering ----------
-  function filtered() {
-    const today = todayIso();
-    return state.tasks.filter(t => {
-      if (view === 'all') return true;
-      if (view === 'today') return t.due && t.due <= today && (!t.done || t.due === today);
-      if (view === 'late') return isLate(t);
-      return t.listId === view;
-    });
-  }
-  function sortTasks(a, b) {
-    const ad = a.due ? a.due + (a.dueTime || '99') : '9999';
-    const bd = b.due ? b.due + (b.dueTime || '99') : '9999';
-    if (ad !== bd) return ad < bd ? -1 : 1;
-    if (a.priority !== b.priority) return b.priority - a.priority;
-    return a.createdAt - b.createdAt;
-  }
-
-  function renderChips() {
-    const open = state.tasks.filter(t => !t.done);
-    const today = todayIso();
-    const items = [
-      { id: 'all', name: 'Toutes', count: open.length },
-      { id: 'today', name: "Aujourd'hui", count: open.filter(t => t.due && t.due <= today).length },
-    ];
-    const lateN = open.filter(isLate).length;
-    if (lateN) items.push({ id: 'late', name: 'En retard', count: lateN, color: 'var(--danger)' });
-    state.lists.forEach(l => items.push({ id: l.id, name: l.name, color: l.color, count: open.filter(t => t.listId === l.id).length }));
-    if (view === 'late' && !lateN) view = 'all';
-    $('chips').innerHTML = items.map(i => `
-      <button class="chip ${view === i.id ? 'active' : ''}" data-view="${esc(i.id)}">
-        ${i.color ? `<span class="dot" style="background:${i.color}"></span>` : ''}${esc(i.name)}
-        ${i.count ? `<span class="count">${i.count}</span>` : ''}
-      </button>`).join('') + `<button class="chip add" id="addListChip">+ Liste</button>`;
-  }
-
-  function taskHtml(t) {
-    const list = state.lists.find(l => l.id === t.listId);
-    const di = dueInfo(t);
-    const meta = [];
-    if (di) meta.push(`<span class="${di.cls}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>${esc(di.label)}</span>`);
-    if (t.reminder != null && t.due && !t.done) meta.push(`<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Rappel</span>`);
-    if (list && (view === 'all' || view === 'today' || view === 'late')) meta.push(`<span><span style="width:7px;height:7px;border-radius:50%;background:${list.color};display:inline-block"></span>${esc(list.name)}</span>`);
-    return `
-      <div class="task p${t.priority} ${t.done ? 'done' : ''}" data-id="${t.id}">
-        <button class="check" data-check aria-label="Terminer">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
-        </button>
-        <div class="task-body" data-edit>
-          <div class="task-title">${esc(t.title)}</div>
-          ${t.notes ? `<div class="task-notes">${esc(t.notes)}</div>` : ''}
-          ${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}
-        </div>
-      </div>`;
-  }
-
-  function render() {
-    renderChips();
-    const list = state.lists.find(l => l.id === view);
-    $('viewTitle').textContent = view === 'all' ? 'Toutes' : view === 'today' ? "Aujourd'hui" : view === 'late' ? 'En retard' : (list?.name || 'Liste');
-    $('listMenuBtn').hidden = !list;
-    const tasks = filtered();
-    const open = tasks.filter(t => !t.done).sort(sortTasks);
-    const done = tasks.filter(t => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-    $('viewSub').textContent = open.length ? `${open.length} tâche${open.length > 1 ? 's' : ''} à faire` : (done.length ? 'Tout est fait 🎉' : '');
-
-    let html = '';
-    if (!open.length && !done.length) {
-      html = `<div class="empty"><div class="big">☀️</div>Rien ici pour l'instant.<br>Appuie sur + pour ajouter une tâche.</div>`;
-    } else {
-      if (view === 'all' || (list && open.length)) {
-        // group by due bucket
-        const today = todayIso();
-        const groups = [['En retard', open.filter(isLate)], ["Aujourd'hui", open.filter(t => !isLate(t) && t.due === today)],
-          ['À venir', open.filter(t => t.due && t.due > today)], ['Sans date', open.filter(t => !t.due)]];
-        groups.forEach(([name, arr]) => { if (arr.length) html += `<div class="section-title">${name}</div>` + arr.map(taskHtml).join(''); });
-      } else {
-        html += open.map(taskHtml).join('');
-      }
-      if (done.length) {
-        html += `<div class="section-title"><button id="toggleDone">${state.showDone ? '▾' : '▸'} Terminées (${done.length})</button></div>`;
-        if (state.showDone) html += done.map(taskHtml).join('');
-      }
-    }
-    $('main').innerHTML = html;
-  }
-
-  // ---------- Sheets ----------
-  let editingTask = null, editingList = null, fPriority = 0, fReminderOn = false, lColor = COLORS[0];
-
-  function openSheet(id) { $('toast').classList.remove('show'); $('backdrop').classList.add('open'); $(id).classList.add('open'); }
-  function closeSheets() {
-    document.activeElement?.blur?.();
-    $('backdrop').classList.remove('open');
-    document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open'));
-  }
-
-  function setPriority(p) {
-    fPriority = p;
-    document.querySelectorAll('#fPriority button').forEach(b => b.classList.toggle('on', Number(b.dataset.p) === p));
-  }
-  function setReminder(on) {
-    fReminderOn = on;
-    $('fReminderToggle').classList.toggle('on', on);
-    $('reminderField').hidden = !on;
-    $('reminderHint').textContent = on && !$('fDue').value ? 'Choisis une date d\'échéance' : (on && !$('fTime').value ? 'Sans heure : rappel à 9:00' : "Notification à l'heure choisie");
-  }
-
-  function openTask(t) {
-    editingTask = t || null;
-    $('taskSheetTitle').textContent = t ? 'Modifier la tâche' : 'Nouvelle tâche';
-    $('fTitle').value = t?.title || '';
-    $('fNotes').value = t?.notes || '';
-    $('fList').innerHTML = state.lists.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('') + '<option value="">Aucune liste</option>';
-    $('fList').value = t ? (t.listId || '') : (state.lists.some(l => l.id === view) ? view : (state.lists[0]?.id || ''));
-    $('fDue').value = t?.due || (view === 'today' ? todayIso() : '');
-    $('fTime').value = t?.dueTime || '';
-    $('fReminderOffset').value = String(t?.reminder ?? 0);
-    setPriority(t?.priority || 0);
-    setReminder(t ? t.reminder != null : false);
-    $('deleteTaskBtn').hidden = !t;
-    openSheet('taskSheet');
-    if (!t) setTimeout(() => $('fTitle').focus(), 250);
-  }
-
-  async function saveTask() {
-    const title = $('fTitle').value.trim();
-    if (!title) { $('fTitle').focus(); return; }
-    const data = {
-      title, notes: $('fNotes').value.trim(), listId: $('fList').value || null,
-      due: $('fDue').value || null, dueTime: $('fDue').value ? ($('fTime').value || null) : null,
-      priority: fPriority,
-      reminder: fReminderOn && $('fDue').value ? Number($('fReminderOffset').value) : null,
-    };
-    let t = editingTask;
-    if (t) Object.assign(t, data);
-    else { t = { id: uid(), done: false, createdAt: Date.now(), notifId: null, ...data }; state.tasks.push(t); }
-    save(); closeSheets(); render();
-    if (t.reminder != null) {
-      await scheduleReminder(t);
-      const at = reminderDate(t);
-      if (at && at > new Date() && !isNative) toast('Les rappels fonctionnent dans l\'appli Android');
-      else if (at && at <= new Date()) toast('L\'heure du rappel est déjà passée');
-    } else await cancelReminder(t);
-  }
-
-  function deleteTask(t) {
-    const idx = state.tasks.indexOf(t);
-    state.tasks.splice(idx, 1); cancelReminder(t); save(); closeSheets(); render();
-    toast('Tâche supprimée', 'Annuler', () => { state.tasks.splice(idx, 0, t); save(); render(); scheduleReminder(t); });
-  }
-
-  function openList(l) {
-    editingList = l || null;
-    $('listSheetTitle').textContent = l ? 'Modifier la liste' : 'Nouvelle liste';
-    $('lName').value = l?.name || '';
-    lColor = l?.color || COLORS[state.lists.length % COLORS.length];
-    renderColors();
-    $('deleteListBtn').hidden = !l;
-    openSheet('listSheet');
-    setTimeout(() => $('lName').focus(), 250);
-  }
-  function renderColors() {
-    $('lColors').innerHTML = COLORS.map(c => `<button data-color="${c}" class="${c === lColor ? 'on' : ''}" style="background:${c}" aria-label="Couleur"></button>`).join('');
-  }
-  function saveList() {
-    const name = $('lName').value.trim();
-    if (!name) { $('lName').focus(); return; }
-    if (editingList) Object.assign(editingList, { name, color: lColor });
-    else { const l = { id: uid(), name, color: lColor }; state.lists.push(l); view = l.id; }
-    save(); closeSheets(); render();
-  }
-  function deleteList(l) {
-    const n = state.tasks.filter(t => t.listId === l.id).length;
-    if (n && !confirmDelete) { confirmDelete = true; $('deleteListBtn').textContent = `Supprimer + ${n} tâche${n > 1 ? 's' : ''} ?`; return; }
-    state.tasks.filter(t => t.listId === l.id).forEach(cancelReminder);
-    state.tasks = state.tasks.filter(t => t.listId !== l.id);
-    state.lists = state.lists.filter(x => x !== l);
-    view = 'all'; save(); closeSheets(); render();
-  }
-  let confirmDelete = false;
-
-  // ---------- Toast ----------
-  let toastTimer;
-  function toast(msg, actionLabel, action) {
-    $('toastMsg').textContent = msg;
-    const b = $('toastAction');
-    b.hidden = !actionLabel; b.textContent = actionLabel || '';
-    b.onclick = () => { $('toast').classList.remove('show'); action?.(); };
-    $('toast').classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), actionLabel ? 4500 : 3000);
-  }
-
-  // ---------- Events ----------
-  $('chips').addEventListener('click', e => {
-    if (e.target.closest('#addListChip')) return openList();
-    const c = e.target.closest('[data-view]'); if (!c) return;
-    view = c.dataset.view; render(); window.scrollTo({ top: 0 });
-  });
-  $('main').addEventListener('click', e => {
-    if (e.target.closest('#toggleDone')) { state.showDone = !state.showDone; save(); return render(); }
-    const el = e.target.closest('.task'); if (!el) return;
-    const t = state.tasks.find(x => x.id === el.dataset.id); if (!t) return;
-    if (e.target.closest('[data-check]')) {
-      t.done = !t.done; t.doneAt = t.done ? Date.now() : null;
-      if (t.done) cancelReminder(t); else scheduleReminder(t);
-      save();
-      el.classList.toggle('done', t.done);
-      if (navigator.vibrate) navigator.vibrate(12);
-      setTimeout(render, 250);
-      if (t.done) toast('Tâche terminée', 'Annuler', () => { t.done = false; t.doneAt = null; save(); render(); scheduleReminder(t); });
-    } else if (e.target.closest('[data-edit]')) openTask(t);
-  });
-  $('fab').onclick = () => openTask();
-  $('backdrop').onclick = closeSheets;
-  document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
-  $('fPriority').onclick = e => { const b = e.target.closest('button'); if (b) setPriority(Number(b.dataset.p)); };
-  $('fReminderToggle').onclick = () => { setReminder(!fReminderOn); if (fReminderOn && !$('fDue').value) $('fDue').value = todayIso(), setReminder(true); };
-  $('fDue').onchange = $('fTime').onchange = () => setReminder(fReminderOn);
-  $('saveTaskBtn').onclick = saveTask;
-  $('fTitle').addEventListener('keydown', e => { if (e.key === 'Enter') saveTask(); });
-  $('deleteTaskBtn').onclick = () => editingTask && deleteTask(editingTask);
-  $('listMenuBtn').onclick = () => { confirmDelete = false; $('deleteListBtn').textContent = 'Supprimer'; openList(state.lists.find(l => l.id === view)); };
-  $('lColors').onclick = e => { const b = e.target.closest('[data-color]'); if (b) { lColor = b.dataset.color; renderColors(); } };
-  $('saveListBtn').onclick = saveList;
-  $('lName').addEventListener('keydown', e => { if (e.key === 'Enter') saveList(); });
-  $('deleteListBtn').onclick = () => editingList && deleteList(editingList);
-
-  // Android back button closes sheets
-  if (window.Capacitor?.Plugins?.App) {
-    window.Capacitor.Plugins.App.addListener('backButton', () => {
-      if (document.querySelector('.sheet.open')) closeSheets();
-      else if (view !== 'all') { view = 'all'; render(); }
-      else window.Capacitor.Plugins.App.exitApp();
-    });
-  }
-  // Tap on a notification opens the task
-  if (isNative) {
-    LN.addListener('localNotificationActionPerformed', ev => {
-      const t = state.tasks.find(x => x.id === ev.notification?.extra?.taskId);
-      if (t) openTask(t);
-    });
-  }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
-
-  render();
-})();
-</script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -11,4 +11,11 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        // Met à jour le widget avec les dernières données
+        TodoWidget.refreshAll(getApplicationContext());
+    }
 }
