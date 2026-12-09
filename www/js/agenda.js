@@ -61,7 +61,7 @@ function evRow(e, iso) {
   return `<div class="ev ${e.allDay ? 'allday' : ''} ${past ? 'past' : ''} ${now ? 'now' : ''}" data-ev="${esc(e.id)}" style="--c:${e.color}">
     ${time}
     <div class="ev-body"><div class="ev-title">${esc(e.title)}</div>
-      <div class="ev-loc">${now ? '<span class="live">En cours</span>' : ''}${!e.allDay ? duration(e) : ''}${e.location ? `${!e.allDay ? ' · ' : ''}📍 ${esc(e.location)}` : ''}</div></div>
+      <div class="ev-loc">${now ? '<span class="live">En cours</span>' : ''}${e.allDay && days > 1 ? `${fmtDay(e.startDay, { day: 'numeric', month: 'short' })} → ${fmtDay(e.endDay, { weekday: 'short', day: 'numeric', month: 'short' })}${e.location ? ' · ' : ''}` : ''}${!e.allDay ? duration(e) : ''}${e.location ? `${!e.allDay ? ' · ' : ''}📍 ${esc(e.location)}` : ''}</div></div>
   </div>`;
 }
 function taskRow(t) {
@@ -124,12 +124,7 @@ export function renderAgenda(main) {
   if (mode === 'day') {
     html += weekStrip(a) + dayGrid(sel);
   } else if (mode === 'week') {
-    const s = parseDay(a);
-    html += `<div class="week-strip">${[0, 1, 2, 3, 4, 5, 6].map(i => {
-      const iso = isoDay(addDays(s, i)); const it = dayItems(iso);
-      const dots = [...new Set(it.ev.map(e => e.color))].slice(0, 3).map(c => `<i style="background:${c}"></i>`).join('') + (it.tasks.length ? '<i class="t"></i>' : '');
-      return `<button class="ws-day ${iso === sel ? 'sel' : ''} ${iso === todayIso() ? 'today' : ''}" data-ag-day="${iso}"><span>${WD[i]}</span><b>${addDays(s, i).getDate()}</b><em>${dots}</em></button>`;
-    }).join('')}</div>`;
+    html += weekStrip(a);
     html += [0, 1, 2, 3, 4, 5, 6].map(i => dayBlock(isoDay(addDays(parseDay(a), i)))).join('');
   } else {
     html += monthGrid(a, d.getMonth());
@@ -197,12 +192,28 @@ function monthGrid(a, month) {
 const HOUR_PX = 56;
 let gridScrolled = false;
 function weekStrip(a) {
-  const s = parseDay(a);
-  return `<div class="week-strip">${[0, 1, 2, 3, 4, 5, 6].map(i => {
-    const iso = isoDay(addDays(s, i)); const it = dayItems(iso);
-    const dots = [...new Set(it.ev.map(e => e.color))].slice(0, 3).map(c => `<i style="background:${c}"></i>`).join('') + (it.tasks.length ? '<i class="t"></i>' : '');
-    return `<button class="ws-day ${iso === sel ? 'sel' : ''} ${iso === todayIso() ? 'today' : ''}" data-ag-day="${iso}"><span>${WD[i]}</span><b>${addDays(s, i).getDate()}</b><em>${dots}</em></button>`;
-  }).join('')}</div>`;
+  const s0 = parseDay(a);
+  const days = Array.from({ length: 7 }, (_, i) => isoDay(addDays(s0, i)));
+  const strip = days.map((iso, i) => {
+    const it = dayItems(iso);
+    const dots = [...new Set(it.ev.filter(e => !e.allDay && e.startDay === e.endDay).map(e => e.color))].slice(0, 3).map(c => `<i style="background:${c}"></i>`).join('') + (it.tasks.length ? '<i class="t"></i>' : '');
+    return `<button class="ws-day ${iso === sel ? 'sel' : ''} ${iso === todayIso() ? 'today' : ''}" data-ag-day="${iso}"><span>${WD[i]}</span><b>${addDays(s0, i).getDate()}</b><em>${dots}</em></button>`;
+  }).join('');
+  // Barres : événements toute la journée ou sur plusieurs jours, continues d'un jour à l'autre
+  const multi = events.filter(e => (e.allDay || e.startDay !== e.endDay) && e.startDay <= days[6] && e.endDay >= days[0])
+    .map(e => ({ e, c0: days.indexOf(e.startDay < days[0] ? days[0] : e.startDay), c1: days.indexOf(e.endDay > days[6] ? days[6] : e.endDay), cont0: e.startDay < days[0], cont1: e.endDay > days[6] }))
+    .sort((x, y) => (y.c1 - y.c0) - (x.c1 - x.c0) || x.c0 - y.c0);
+  const occ = Array.from({ length: 7 }, () => []), bars = [], MAXL = 3;
+  let more = 0;
+  for (const m of multi) {
+    let lane = 0; while (occ.slice(m.c0, m.c1 + 1).some(o => o[lane])) lane++;
+    if (lane >= MAXL) { more++; continue; }
+    for (let c = m.c0; c <= m.c1; c++) occ[c][lane] = true;
+    bars.push({ ...m, lane });
+  }
+  const lanes = bars.length ? Math.max(...bars.map(b => b.lane)) + 1 : 0;
+  const barsHtml = lanes ? `<div class="wk-bars" style="height:${lanes * 20 + 2}px">${bars.map(m => `<div class="wk-bar ${m.cont0 ? 'cont0' : ''} ${m.cont1 ? 'cont1' : ''}" data-ev="${esc(m.e.id)}" style="--c:${m.e.color};left:calc(${m.c0} * 100% / 7 + 2px);width:calc(${m.c1 - m.c0 + 1} * 100% / 7 - 4px);top:${m.lane * 20}px">${m.cont0 ? '◂ ' : ''}${esc(m.e.title)}</div>`).join('')}</div>${more ? `<div class="hint center" style="margin:2px 0 0">+${more} autre(s)</div>` : ''}` : '';
+  return `<div class="week-wrap"><div class="week-strip">${strip}</div>${barsHtml}</div>`;
 }
 // Répartit les éléments qui se chevauchent en colonnes
 function layout(items) {
@@ -237,7 +248,7 @@ function dayGrid(iso) {
   if (allDay.length || untimed.length || untimedR.length) {
     top = `<div class="dg-top">
       ${allDay.map(e => { const days = Math.round((parseDay(e.endDay) - parseDay(e.startDay)) / 864e5) + 1, nth = Math.round((parseDay(iso) - parseDay(e.startDay)) / 864e5) + 1;
-        return `<div class="dg-allday" data-ev="${esc(e.id)}" style="--c:${e.color}"><span>${esc(e.title)}</span>${days > 1 ? `<small>${nth}/${days}</small>` : ''}</div>`; }).join('')}
+        return `<div class="dg-allday" data-ev="${esc(e.id)}" style="--c:${e.color}"><span>${esc(e.title)}</span>${days > 1 ? `<small>jour ${nth} sur ${days} · jusqu'au ${fmtDay(e.endDay, { weekday: 'short', day: 'numeric' }).replace('.', '')}</small>` : ''}</div>`; }).join('')}
       ${untimed.map(taskRow).join('')}
       ${untimedR.length ? `<div class="ag-routines">${untimedR.map(r => `<span class="${isToday && routineDone(r) ? 'done' : ''}">🔁 ${esc(r.title)}</span>`).join('')}</div>` : ''}
     </div>`;

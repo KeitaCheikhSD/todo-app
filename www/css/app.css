@@ -435,3 +435,12 @@ a.chip { text-decoration: none; color: inherit; }
 .m-chip.k-task { color: var(--muted); }
 .m-more { width: calc(100% / 7 - 4px); color: var(--muted); font-weight: 700; padding-left: 3px; }
 .m-chip span { overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Barres continues sous la bande de semaine ---------- */
+.week-wrap { position: sticky; top: 0; z-index: 3; background: var(--bg); padding-bottom: 6px; }
+.week-wrap .week-strip { position: static; padding-bottom: 4px; }
+.wk-bars { position: relative; margin: 0 0 2px; }
+.wk-bar { position: absolute; height: 18px; line-height: 18px; background: var(--c); color: #fff; border-radius: 5px; padding: 0 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-bar.cont0 { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.wk-bar.cont1 { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.dg-allday small { white-space: nowrap; }
