@@ -44,14 +44,24 @@ function dayItems(iso) {
   return { ev, tasks, late, routines };
 }
 
+const hm = (ms) => new Date(ms).toTimeString().slice(0, 5);
+function duration(e) {
+  const m = Math.round((e.end - e.start) / 60000);
+  if (m <= 0) return '';
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+}
 function evRow(e, iso) {
   const days = Math.round((parseDay(e.endDay) - parseDay(e.startDay)) / 864e5) + 1;
   const nth = Math.round((parseDay(iso) - parseDay(e.startDay)) / 864e5) + 1;
-  const when = e.allDay ? (days > 1 ? `Jour ${nth}/${days}` : 'Toute la journée')
-    : `${e.startDay === iso ? new Date(e.start).toTimeString().slice(0, 5) : '…'} – ${e.endDay === iso ? new Date(e.end).toTimeString().slice(0, 5) : '…'}`;
-  return `<div class="ev ${e.allDay ? 'allday' : ''}" data-ev="${esc(e.id)}" style="--c:${e.color}">
-    <div class="ev-time">${esc(when)}</div>
-    <div class="ev-body"><div class="ev-title">${esc(e.title)}</div>${e.location ? `<div class="ev-loc">${esc(e.location)}</div>` : ''}</div>
+  const past = !e.allDay && e.end < Date.now();
+  const now = !e.allDay && e.start <= Date.now() && e.end > Date.now();
+  const time = e.allDay
+    ? `<div class="ev-time"><b>${days > 1 ? 'Jour ' + nth : 'Journée'}</b>${days > 1 ? `<small>sur ${days}</small>` : ''}</div>`
+    : `<div class="ev-time"><b>${e.startDay === iso ? hm(e.start) : '…'}</b><small>${e.endDay === iso ? hm(e.end) : '…'}</small></div>`;
+  return `<div class="ev ${e.allDay ? 'allday' : ''} ${past ? 'past' : ''} ${now ? 'now' : ''}" data-ev="${esc(e.id)}" style="--c:${e.color}">
+    ${time}
+    <div class="ev-body"><div class="ev-title">${esc(e.title)}</div>
+      <div class="ev-loc">${now ? '<span class="live">En cours</span>' : ''}${!e.allDay ? duration(e) : ''}${e.location ? `${!e.allDay ? ' · ' : ''}📍 ${esc(e.location)}` : ''}</div></div>
   </div>`;
 }
 function taskRow(t) {
@@ -59,6 +69,14 @@ function taskRow(t) {
     <button class="check" data-ag-check aria-label="Terminer">${icon.check}</button>
     <div class="ev-body" data-ag-open><div class="ev-title">${esc(t.title)}</div>${t.dueTime || isLate(t) ? `<div class="ev-loc">${isLate(t) && t.due < todayIso() ? 'En retard · ' : ''}${t.dueTime || ''}</div>` : ''}</div>
   </div>`;
+}
+function timedWithNow(list, iso) {
+  if (iso !== todayIso() || !list.length) return list.map(e => evRow(e, iso)).join('');
+  const idx = list.findIndex(e => e.start > Date.now());
+  const rows = list.map(e => evRow(e, iso));
+  const line = `<div class="now-line"><span>${hm(Date.now())}</span></div>`;
+  if (idx === -1) rows.push(line); else rows.splice(idx, 0, line);
+  return rows.join('');
 }
 function dayBlock(iso, withHeader = true) {
   const { ev, tasks, late, routines } = dayItems(iso);
@@ -68,7 +86,7 @@ function dayBlock(iso, withHeader = true) {
   return `<section class="ag-day ${isToday ? 'today' : ''}" id="day-${iso}">
     ${withHeader ? `<div class="section-title">${isToday ? "Aujourd'hui · " : ''}${fmtDay(iso)}</div>` : ''}
     ${ev.filter(e => e.allDay).map(e => evRow(e, iso)).join('')}
-    ${ev.filter(e => !e.allDay).map(e => evRow(e, iso)).join('')}
+    ${timedWithNow(ev.filter(e => !e.allDay), iso)}
     ${late.map(taskRow).join('')}${tasks.map(taskRow).join('')}
     ${rts}
     ${empty && !routines.length ? `<div class="ag-empty">Rien de prévu</div>` : ''}
@@ -189,7 +207,63 @@ export async function openAdd(preset = {}) {
   openSheet('eventSheet');
   setTimeout(() => $('eQuick').focus(), 250);
 }
+let viewing = null;
+const linkify = (t) => esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>');
 function openEvent(e) {
+  viewing = e;
+  const days = Math.round((parseDay(e.endDay) - parseDay(e.startDay)) / 864e5) + 1;
+  const full = (iso) => fmtDay(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const when = e.allDay
+    ? (days > 1 ? `Du ${fmtDay(e.startDay, { weekday: 'long', day: 'numeric', month: 'long' })}<br>au ${full(e.endDay)}` : full(e.startDay))
+    : (e.startDay === e.endDay ? full(e.startDay) : `Du ${full(e.startDay)} ${hm(e.start)}<br>au ${full(e.endDay)}`);
+  const timeLine = e.allDay ? (days > 1 ? `${days} jours · toute la journée` : 'Toute la journée') : `${hm(e.start)} – ${hm(e.end)} · ${duration(e)}`;
+  const t0 = parseDay(todayIso()).getTime(), d0 = parseDay(e.startDay).getTime();
+  const diff = Math.round((d0 - t0) / 864e5);
+  let rel = '';
+  if (e.end < Date.now()) rel = 'Terminé';
+  else if (e.start <= Date.now() || (e.allDay && e.startDay <= todayIso())) rel = e.allDay && days > 1 ? `En cours · jour ${Math.round((t0 - d0) / 864e5) + 1} sur ${days}` : 'En cours';
+  else if (diff === 0) { const m = Math.round((e.start - Date.now()) / 60000); rel = m < 60 ? `Dans ${m} min` : `Aujourd'hui, dans ${Math.floor(m / 60)} h`; }
+  else rel = diff === 1 ? 'Demain' : diff < 60 ? `Dans ${diff} jours` : `Dans ${Math.round(diff / 30)} mois`;
+  const progress = e.allDay && days > 1 && e.startDay <= todayIso() && e.endDay >= todayIso() ? Math.round(((t0 - d0) / 864e5 + 1) / days * 100) : null;
+  const maps = e.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.location)}` : '';
+  const locked = e.series || !e.writable;
+  $('evView').innerHTML = `
+    <div class="evv-band" style="--c:${e.color}">
+      <div class="evv-rel">${esc(rel)}</div>
+      <div class="evv-title">${esc(e.title)}</div>
+      ${progress != null ? `<div class="evv-progress"><i style="width:${progress}%"></i></div>` : ''}
+    </div>
+    <div class="evv-rows">
+      <div class="evv-row"><span class="evv-ico">🗓️</span><div><div>${when}</div><small>${esc(timeLine)}</small></div></div>
+      ${e.location ? `<div class="evv-row"><span class="evv-ico">📍</span><div class="grow1"><div>${esc(e.location)}</div></div><a class="chip sm" href="${maps}" target="_blank" rel="noopener">Itinéraire</a></div>` : ''}
+      <div class="evv-row"><span class="evv-ico"><i class="dot" style="background:${e.color};width:12px;height:12px"></i></span><div><div>${esc(e.calendarTitle || 'Agenda')}</div>${e.series ? '<small>⟳ Événement récurrent</small>' : ''}</div></div>
+      ${e.description ? `<div class="evv-row"><span class="evv-ico">📝</span><div class="evv-desc">${linkify(e.description)}</div></div>` : ''}
+    </div>
+    <div class="evv-actions">
+      <button class="btn ghost" data-evv="task">✅ Tâche liée</button>
+      ${locked ? '' : '<button class="btn ghost" data-evv="edit">✏️ Modifier</button>'}
+      ${Cal.hasNativeCalendar ? '<button class="btn ghost" data-evv="open">📅 Ouvrir</button>' : ''}
+    </div>
+    ${locked ? `<div class="hint center">${e.series ? 'Les événements récurrents se modifient dans Google Agenda.' : 'Agenda en lecture seule.'}</div>` : '<div class="center"><button class="text-btn small danger" data-evv="delete">Supprimer l\'événement</button></div>'}`;
+  openSheet('evViewSheet');
+}
+async function onEventView(e) {
+  const b = e.target.closest('[data-evv]'); if (!b || !viewing) return;
+  const ev = viewing, act = b.dataset.evv;
+  if (act === 'open') return Cal.openInCalendar(ev.start);
+  if (act === 'edit') { closeSheets(); setTimeout(() => openEventEdit(ev), 220); return; }
+  if (act === 'task') {
+    closeSheets();
+    setTimeout(() => openAdd({ kind: 'task', title: 'Préparer : ' + ev.title, startDay: ev.startDay, allDay: true }), 220);
+    return;
+  }
+  if (act === 'delete') {
+    if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.textContent = 'Confirmer la suppression ?'; return; }
+    try { await Cal.deleteEvent(ev.id); closeSheets(); toast('Événement supprimé'); loadedKey = ''; rerender(); refreshUpcoming(); }
+    catch (err) { toast('Échec : ' + (err?.message || err)); }
+  }
+}
+function openEventEdit(e) {
   editing = e; kind = 'event';
   f = { title: e.title, allDay: e.allDay, startDay: e.startDay, endDay: e.endDay, startTime: e.allDay ? null : new Date(e.start).toTimeString().slice(0, 5), endTime: e.allDay ? null : new Date(e.end).toTimeString().slice(0, 5), location: e.location, description: e.description };
   $('eventSheetTitle').textContent = e.calendarTitle || 'Événement';
@@ -309,6 +383,7 @@ export function initAgenda(render, openTask, toggleTask) {
   $('eIcsBtn').onclick = () => $('eIcsFile').click();
   $('eIcsFile').onchange = () => { const file = $('eIcsFile').files[0]; $('eIcsFile').value = ''; if (file) importIcsFile(file); };
   $('eDocBtn').onclick = () => openImport('claude');
+  $('evView').onclick = onEventView;
   $('importList').onclick = (e) => { const r = e.target.closest('[data-imp]'); if (!r) return; const i = +r.dataset.imp; importSel.has(i) ? importSel.delete(i) : importSel.add(i); renderImport(); };
   $('importAll').onclick = () => { importSel = importSel.size === imported.length ? new Set() : new Set(imported.map((_, i) => i)); renderImport(); };
   $('importAdd').onclick = addImported;
