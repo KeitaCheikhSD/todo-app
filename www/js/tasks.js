@@ -1,8 +1,9 @@
 // Vue Tâches : liste, filtres, swipe, réorganisation, feuille d'édition avec sous-tâches
-import { state, save, uid, todayIso, isLate, dayLabel, HORIZONS } from './store.js';
+import { state, save, uid, todayIso, isLate, dayLabel, HORIZONS, isoDay, addDays, parseDay } from './store.js';
 import { $, esc, icon, toast, openSheet, closeSheets, segment, switchCtl, vibrate, autosize } from './ui.js';
 import { taskReminderDate, isNative } from './native.js';
 import { toTrash, restore } from './trash.js';
+import * as P from './planner.js';
 
 export let view = 'all'; // 'all' | 'today' | 'late' | <listId>
 export const setView = (v) => { view = v; };
@@ -230,9 +231,25 @@ function autoScroll(y) {
 }
 
 // ---------- Feuille d'édition ----------
-let editing = null, fPriority = 0, fReminderOn = false, subs = [], setPrio;
+let editing = null, fPriority = 0, fReminderOn = false, subs = [], setPrio, fDuration = null, fDeep = false, fPlan = null;
+const DURS = [15, 30, 45, 60, 90, 120, 180];
+const durLabel = (m) => m < 60 ? `${m} min` : `${m / 60 % 1 ? (m / 60).toFixed(1).replace('.', ',') : m / 60} h`;
+function renderDur() {
+  const cur = fDuration ?? P.DEFAULT_DURATION;
+  $('fDur').innerHTML = DURS.map(m => `<button class="${m === cur ? 'on' : ''} ${fDuration == null && m === cur ? 'dflt' : ''}" data-dur="${m}">${durLabel(m)}</button>`).join('');
+}
+function renderPlanInfo() {
+  const el = $('fPlanInfo');
+  if (!fPlan || fPlan.day < todayIso()) { el.hidden = true; return; }
+  el.hidden = false;
+  const d = fDuration ?? P.DEFAULT_DURATION, [h, m] = fPlan.start.split(':').map(Number), end = P.toHM(h * 60 + m + d);
+  el.innerHTML = `⏱ Planifiée ${fPlan.day === todayIso() ? "aujourd'hui" : dayLabel(fPlan.day)} · ${fPlan.start} – ${end} <button class="text-btn small" id="fUnplan">Retirer</button>`;
+  $('fUnplan').onclick = () => { fPlan = null; renderPlanInfo(); };
+}
 
 function initSheet() {
+  $('fDur').onclick = (e) => { const b = e.target.closest('[data-dur]'); if (!b) return; fDuration = Number(b.dataset.dur); renderDur(); renderPlanInfo(); };
+  $('fDeep').onclick = () => { fDeep = !fDeep; $('fDeep').classList.toggle('on', fDeep); };
   setPrio = segment($('fPriority'), 0, (v) => { fPriority = Number(v); });
   $('fReminderToggle').onclick = () => {
     setReminder(!fReminderOn);
@@ -296,6 +313,8 @@ export function openTask(t, preset = {}) {
   $('fTime').value = t?.dueTime || '';
   $('fReminderOffset').value = String(t?.reminder ?? 0);
   subs = (t?.subtasks || []).map(s => ({ ...s }));
+  fDuration = t?.duration ?? null; fDeep = !!t?.deep; fPlan = t?.plan ? { ...t.plan } : null;
+  renderDur(); $('fDeep').classList.toggle('on', fDeep); renderPlanInfo();
   renderSubs(); $('fSubAdd').value = '';
   fPriority = t?.priority || 0; setPrio(fPriority);
   setReminder(t ? t.reminder != null : false);
@@ -317,8 +336,10 @@ function saveTask() {
     priority: fPriority,
     reminder: fReminderOn && $('fDue').value ? Number($('fReminderOffset').value) : null,
     subtasks: subs.filter(s => s.title.trim()),
+    duration: fDuration, deep: fDeep, plan: fPlan,
   };
   let t = editing;
+  const prevDue = editing?.due;
   if (t) {
     if (t.due !== data.due) t.order = null;
     if (t.reminder !== data.reminder || t.due !== data.due || t.dueTime !== data.dueTime) t.snoozeUntil = null;

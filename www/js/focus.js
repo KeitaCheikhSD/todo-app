@@ -15,7 +15,8 @@ function completePhase(silent) {
   if (f.phase === 'work') {
     (state.focusLog ||= []).push({ at: Date.now(), min: f.work, taskId: f.taskId });
     state.focusLog = state.focusLog.slice(-500);
-    const t = state.tasks.find(x => x.id === f.taskId); if (t) t.focusMin = (t.focusMin || 0) + f.work;
+    const t = state.tasks.find(x => x.id === f.taskId);
+    if (t) { t.focusMin = (t.focusMin || 0) + f.work; if (t.auto && !t.done) { t.done = true; t.doneAt = Date.now(); } }
     f.phase = 'break';
     if (!silent) { vibrate([200, 100, 200]); toast('🍅 Session terminée, place à la pause'); }
   } else {
@@ -93,9 +94,13 @@ export function renderFocus(main) {
 }
 export function leaveFocus() { pageVisible = false; }
 
-export function startFocus(taskId) {
+export function startFocus(taskId, minutes) {
   const f = focusState();
-  if (taskId !== undefined && !f.running) { f.taskId = taskId; f.phase = 'work'; f.remaining = f.work * 60; }
+  if (taskId !== undefined && !f.running) {
+    f.taskId = taskId; f.phase = 'work';
+    if (minutes) f.work = Math.max(5, Math.min(180, minutes));
+    f.remaining = f.work * 60;
+  }
   save();
 }
 
@@ -119,5 +124,11 @@ export function onFocusClick(e) {
   }
   if (e.target.closest('[data-fc-auto]')) { f.autoNext = !f.autoNext; save(); rerender(); return true; }
   return false;
+}
+// Démarre tout de suite (moins de friction pour se lancer)
+export function runNow() {
+  const f = focusState();
+  if (f.running) return;
+  const r = remaining(); f.running = true; f.endsAt = Date.now() + r * 1000; save(); loop(); vibrate();
 }
 export function initFocus(render) { rerender = render; catchUp(); if (focusState().running) loop(); }

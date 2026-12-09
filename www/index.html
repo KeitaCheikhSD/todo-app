@@ -62,6 +62,15 @@
     </div>
   </div>
   <div class="field">
+    <label>Durée estimée</label>
+    <div class="dur-chips" id="fDur"></div>
+  </div>
+  <div class="toggle-row">
+    <div><div>🧠 Concentration</div><div class="hint">Placée le matin quand tu planifies ta journée</div></div>
+    <button class="switch" id="fDeep" aria-label="Concentration"></button>
+  </div>
+  <div class="plan-info" id="fPlanInfo" hidden></div>
+  <div class="field">
     <label>Priorité</label>
     <div class="seg" id="fPriority">
       <button data-v="0">Aucune</button>
@@ -256,6 +265,12 @@
     <button class="btn ghost" data-close>Annuler</button>
     <button class="btn primary" id="saveEventBtn">Ajouter</button>
   </div>
+</section>
+
+<!-- Bloc de tâche planifiée -->
+<section class="sheet" id="blockSheet" aria-modal="true">
+  <div class="grab"></div>
+  <div id="blockSheetBody"></div>
 </section>
 
 <!-- Fiche événement -->

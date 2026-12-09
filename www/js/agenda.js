@@ -2,6 +2,7 @@
 import { state, save, uid, isoDay, parseDay, addDays, todayIso, isLate, routineAppliesOn, routineDone, pad } from './store.js';
 import { $, esc, icon, toast, openSheet, closeSheets, segment, switchCtl, vibrate, autosize } from './ui.js';
 import * as Cal from './calendar.js';
+import * as P from './planner.js';
 import { isNative, updateWidget } from './native.js';
 
 let mode = (Cal.calSettings().view) || 'day', sel = todayIso(), events = [], loadedKey = '', loading = false, rerender = () => {}, openTaskFn = () => {}, toggleTaskFn = () => {};
@@ -37,7 +38,8 @@ export function invalidate() { loadedKey = ''; }
 // ---------- Éléments d'une journée ----------
 function dayItems(iso) {
   const ev = events.filter(e => e.startDay <= iso && e.endDay >= iso);
-  const tasks = state.tasks.filter(t => t.due === iso && (!t.done || iso >= isoDay(addDays(new Date(), -1))));
+  const tasks = state.tasks.filter(t => (t.due === iso || t.plan?.day === iso) && (!t.done || iso >= isoDay(addDays(new Date(), -1))))
+    .sort((x, y) => (x.plan?.day === iso ? x.plan.start : x.dueTime || '99').localeCompare(y.plan?.day === iso ? y.plan.start : y.dueTime || '99'));
   const late = iso === todayIso() ? state.tasks.filter(t => isLate(t) && t.due < iso) : [];
   const d = parseDay(iso);
   const routines = state.routines.filter(r => routineAppliesOn(r, d));
@@ -67,7 +69,7 @@ function evRow(e, iso) {
 function taskRow(t) {
   return `<div class="ag-task ${t.done ? 'done' : ''} p${t.priority}" data-ag-task="${t.id}">
     <button class="check" data-ag-check aria-label="Terminer">${icon.check}</button>
-    <div class="ev-body" data-ag-open><div class="ev-title">${esc(t.title)}</div>${t.dueTime || isLate(t) ? `<div class="ev-loc">${isLate(t) && t.due < todayIso() ? 'En retard · ' : ''}${t.dueTime || ''}</div>` : ''}</div>
+    <div class="ev-body" data-ag-open><div class="ev-title">${t.deep ? '🧠 ' : ''}${esc(t.title)}</div>${t.dueTime || isLate(t) || t.plan ? `<div class="ev-loc">${isLate(t) && t.due < todayIso() ? 'En retard · ' : ''}${t.plan && P.isPlanned(t) ? `⏱ ${t.plan.start} · ${P.durationOf(t)} min` : t.dueTime || ''}</div>` : ''}</div>
   </div>`;
 }
 function timedWithNow(list, iso) {
@@ -99,7 +101,7 @@ export function renderAgenda(main) {
   const d = parseDay(sel);
   const [a, b] = range();
   let title;
-  if (mode === 'day') title = fmtDay(sel, { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
+  if (mode === 'day') title = fmtDay(sel, { weekday: 'short', day: 'numeric', ...(parseDay(sel).getMonth() !== new Date().getMonth() && { month: 'short' }) }).replace('.', '');
   else if (mode === 'week') {
     const s = parseDay(a), e = parseDay(b);
     title = s.getMonth() === e.getMonth() ? `${s.getDate()} – ${e.getDate()} ${e.toLocaleDateString('fr-FR', { month: 'short', year: e.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined })}`
@@ -229,44 +231,92 @@ function layout(items) {
   if (cluster.length) flush();
   return items;
 }
+// ---------- Blocs de tâches dans la grille ----------
+let justDragged = false;
+const toMinHM = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const fmtDur = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+
+// Bloc de tâche planifiée : actions
+let blockTask = null;
+function openBlock(t) {
+  blockTask = t;
+  const s = t.plan ? t.plan.start : t.dueTime, d = P.durationOf(t);
+  const g = t.goalId && state.goals.find(x => x.id === t.goalId);
+  $('blockSheetBody').innerHTML = `
+    <div class="blk-head p${t.priority}"><div class="blk-title">${esc(t.title)}</div>
+      <div class="meta"><span>⏱ ${s} – ${P.toHM(toMinHM(s) + d)} · ${fmtDur(d)}</span>${t.deep ? '<span>🧠 concentration</span>' : ''}${g ? `<span>🎯 ${esc(g.title)}</span>` : ''}${t.subtasks?.length ? `<span>${t.subtasks.filter(x => x.done).length}/${t.subtasks.length} sous-tâches</span>` : ''}</div></div>
+    <div class="blk-actions">
+      <button class="btn primary" data-blk="focus">▶ Focus ${fmtDur(d)}</button>
+      <button class="btn ghost" data-blk="done">${t.done ? '↺ Rouvrir' : '✓ Fait'}</button>
+    </div>
+    <div class="blk-actions">
+      <button class="btn ghost" data-blk="later">⏭ Décaler</button>
+      <button class="btn ghost" data-blk="open">✏️ Ouvrir</button>
+      ${t.plan ? '<button class="btn ghost" data-blk="unplan">✕ Retirer</button>' : ''}
+    </div>`;
+  openSheet('blockSheet');
+}
+let focusFn = () => {};
+function onBlockAction(e) {
+  const b = e.target.closest('[data-blk]'); if (!b || !blockTask) return;
+  const t = blockTask, act = b.dataset.blk;
+  closeSheets();
+  if (act === 'focus') return setTimeout(() => focusFn(t, P.durationOf(t)), 200);
+  if (act === 'done') { toggleTaskFn(t); rerender(); if (t.done) toast('Bravo ✓'); return; }
+  if (act === 'open') return setTimeout(() => openTaskFn(t), 220);
+  if (act === 'unplan') { t.plan = null; save(); rerender(); toast('Retirée du planning'); return; }
+  if (act === 'later') {
+    const from = t.plan?.day || sel;
+    const cur = t.plan; t.plan = null;
+    const next = P.nextFreeSlot(from, P.durationOf(t), events, t.id);
+    t.plan = next || cur; save(); rerender();
+    toast(next ? `Décalée à ${next.day === todayIso() ? "aujourd'hui" : fmtDay(next.day, { weekday: 'long' })} ${next.start}` : 'Aucun créneau libre cette semaine');
+  }
+}
+
 function dayGrid(iso) {
-  const { ev, tasks, late, routines } = dayItems(iso);
+  const { ev, routines } = dayItems(iso);
   const dayStart = parseDay(iso).getTime();
-  const isToday = iso === todayIso();
+  const isToday = iso === todayIso(), future = iso >= todayIso();
   const toMin = (ms) => Math.round((ms - dayStart) / 60000);
   const items = [];
-  ev.filter(e => !e.allDay).forEach(e => items.push({ kind: 'ev', e, s: Math.max(0, toMin(e.start)), e2: e, e: Math.min(1440, Math.max(toMin(e.end), toMin(e.start) + 15)) }));
-  const hmMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-  tasks.filter(t => t.dueTime).forEach(t => items.push({ kind: 'task', t, s: hmMin(t.dueTime), e: hmMin(t.dueTime) + 30 }));
-  routines.filter(r => r.time).forEach(r => items.push({ kind: 'routine', r, s: hmMin(r.time), e: hmMin(r.time) + 20 }));
+  ev.filter(e => !e.allDay).forEach(e => items.push({ kind: 'ev', ev: e, s: Math.max(0, toMin(e.start)), e: Math.min(1440, Math.max(toMin(e.end), toMin(e.start) + 15)) }));
+  state.tasks.filter(t => t.plan?.day === iso).forEach(t => items.push({ kind: 'block', t, s: toMinHM(t.plan.start), e: toMinHM(t.plan.start) + P.durationOf(t) }));
+  state.tasks.filter(t => !P.isPlanned(t) && t.due === iso && t.dueTime && !(t.plan?.day === iso)).forEach(t => items.push({ kind: 'block', fixed: true, t, s: toMinHM(t.dueTime), e: toMinHM(t.dueTime) + P.durationOf(t) }));
+  routines.filter(r => r.time).forEach(r => items.push({ kind: 'routine', r, s: toMinHM(r.time), e: toMinHM(r.time) + (r.duration || 20) }));
   layout(items);
 
   const allDay = ev.filter(e => e.allDay);
-  const untimed = [...late, ...tasks.filter(t => !t.dueTime)];
   const untimedR = routines.filter(r => !r.time);
+  const untimedT = future ? state.tasks.filter(t => !t.done && !P.isPlanned(t) && t.due && t.due <= iso && !(t.due === iso && t.dueTime)) : [];
+  const conflicts = future ? P.conflicts(iso, events) : [];
   let top = '';
-  if (allDay.length || untimed.length || untimedR.length) {
-    top = `<div class="dg-top">
+  if (conflicts.length) top += `<div class="pl-alert">⚠️ ${conflicts.length} bloc${conflicts.length > 1 ? 's' : ''} en conflit avec ton agenda · maintiens-le pour le déplacer</div>`;
+  if (allDay.length || untimedT.length || untimedR.length) {
+    top += `<div class="dg-top">
       ${allDay.map(e => { const days = Math.round((parseDay(e.endDay) - parseDay(e.startDay)) / 864e5) + 1, nth = Math.round((parseDay(iso) - parseDay(e.startDay)) / 864e5) + 1;
         return `<div class="dg-allday" data-ev="${esc(e.id)}" style="--c:${e.color}"><span>${esc(e.title)}</span>${days > 1 ? `<small>jour ${nth} sur ${days} · jusqu'au ${fmtDay(e.endDay, { weekday: 'short', day: 'numeric' }).replace('.', '')}</small>` : ''}</div>`; }).join('')}
-      ${untimed.map(taskRow).join('')}
+      ${untimedT.map(taskRow).join('')}
       ${untimedR.length ? `<div class="ag-routines">${untimedR.map(r => `<span class="${isToday && routineDone(r) ? 'done' : ''}">🔁 ${esc(r.title)}</span>`).join('')}</div>` : ''}
     </div>`;
   }
+  const p = P.plannerSettings();
+  const work = `<div class="dg-work" style="top:${toMinHM(p.start) / 60 * HOUR_PX}px;height:${(toMinHM(p.end) - toMinHM(p.start)) / 60 * HOUR_PX}px"></div><div class="dg-lunch" style="top:${toMinHM(p.lunchStart) / 60 * HOUR_PX}px;height:${(toMinHM(p.lunchEnd) - toMinHM(p.lunchStart)) / 60 * HOUR_PX}px"></div>`;
   const hours = Array.from({ length: 24 }, (_, h) => `<div class="dg-hour" style="top:${h * HOUR_PX}px"><span>${h ? pad(h) + ':00' : ''}</span></div>`).join('');
   const blocks = items.map(it => {
     const top = it.s / 60 * HOUR_PX, height = Math.max(20, (it.e - it.s) / 60 * HOUR_PX - 2);
-    const left = `calc(${it.col} * (100% / ${it.cols}))`, width = `calc(100% / ${it.cols} - 3px)`;
-    const style = `top:${top}px;height:${height}px;left:${left};width:${width}`;
+    const style = `top:${top}px;height:${height}px;left:calc(${it.col} * (100% / ${it.cols}));width:calc(100% / ${it.cols} - 3px)`;
     const small = height < 34;
     if (it.kind === 'ev') {
-      const e = it.e2, past = e.end < Date.now();
-      return `<div class="dg-ev ${small ? 'small' : ''} ${past ? 'past' : ''}" data-ev="${esc(e.id)}" style="${style};--c:${e.color}">
-        <b>${esc(e.title)}</b>${small ? '' : `<small>${hm(e.start)} – ${hm(e.end)}${e.location && height > 52 ? ' · ' + esc(e.location) : ''}</small>`}</div>`;
+      const e = it.ev, past = e.end < Date.now(), movable = !e.series && e.writable && e.startDay === e.endDay;
+      return `<div class="dg-ev ${small ? 'small' : ''} ${past ? 'past' : ''}" data-ev="${esc(e.id)}" ${movable ? `data-drag="ev:${esc(e.id)}"` : ''} style="${style};--c:${e.color}">
+        <b>${esc(e.title)}</b>${small ? '' : `<small>${hm(e.start)} – ${hm(e.end)}${e.location && height > 52 ? ' · ' + esc(e.location) : ''}</small>`}${movable && height >= 40 ? '<i class="rs" data-resize></i>' : ''}</div>`;
     }
-    if (it.kind === 'task') {
+    if (it.kind === 'block') {
       const t = it.t;
-      return `<div class="dg-task p${t.priority} ${t.done ? 'done' : ''}" data-ag-task="${t.id}" style="${style}"><button class="check" data-ag-check aria-label="Terminer">${icon.check}</button><span data-ag-open>${esc(t.title)}</span></div>`;
+      return `<div class="dg-block p${t.priority} ${t.done ? 'done' : ''} ${small ? 'small' : ''} ${it.fixed ? 'fixed' : ''}" data-blk-task="${t.id}" data-drag="task:${t.id}" style="${style}">
+        <button class="check" data-blk-check aria-label="Terminer">${icon.check}</button>
+        <div class="blk-txt"><b>${t.deep ? '🧠 ' : ''}${esc(t.title)}</b>${small ? '' : `<small>${P.toHM(it.s)} – ${P.toHM(it.e)}${t.goalId ? ' · 🎯' : ''}</small>`}</div>${height >= 40 ? '<i class="rs" data-resize></i>' : ''}</div>`;
     }
     const r = it.r;
     return `<div class="dg-routine ${isToday && routineDone(r) ? 'done' : ''}" data-ag-routine="${r.id}" style="${style}">🔁 ${esc(r.title)}</div>`;
@@ -275,19 +325,19 @@ function dayGrid(iso) {
   return `${top}
     <div class="dg-scroll" id="dgScroll">
       <div class="dg" style="height:${24 * HOUR_PX}px">
-        ${hours}
+        ${hours}${work}
         <div class="dg-cols" data-slot>${blocks}</div>
         ${nowMin != null ? `<div class="dg-now" style="top:${nowMin / 60 * HOUR_PX}px"></div>` : ''}
       </div>
     </div>
-    <div class="hint center">Touche un créneau vide pour ajouter un événement · glisse ← → pour changer de jour</div>`;
+    <div class="hint center">Créneau vide : ajouter · maintenir un bloc : déplacer · tirer le bas : durée</div>`;
 }
 function afterDayGrid() {
   const sc = $('dgScroll'); if (!sc) return;
   if (!gridScrolled) {
     const { ev } = dayItems(sel);
     const first = ev.filter(e => !e.allDay).map(e => new Date(e.start)).filter(d => isoDay(d) === sel).sort((a, b) => a - b)[0];
-    const h = sel === todayIso() ? Math.max(0, new Date().getHours() - 1.5) : first ? Math.max(0, first.getHours() - 1) : 7.5;
+    const h = sel === todayIso() ? Math.max(0, new Date().getHours() - 1.5) : first ? Math.max(0, first.getHours() - 1) : toMinHM(P.plannerSettings().start) / 60 - 0.5;
     savedScroll = h * HOUR_PX; gridScrolled = true;
   }
   sc.scrollTop = savedScroll ?? 0;
@@ -297,11 +347,78 @@ function afterDayGrid() {
   let x0 = null, y0 = null;
   sc.ontouchstart = (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; };
   sc.ontouchend = (e) => {
-    if (x0 == null) return;
+    if (x0 == null || drag) { x0 = null; return; }
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
     if (Math.abs(dx) > 70 && Math.abs(dy) < 50) { sel = isoDay(addDays(parseDay(sel), dx < 0 ? 1 : -1)); gridScrolled = false; savedScroll = null; rerender(); }
   };
+  attachGridDrag(sc);
 }
+
+// ---------- Glisser-déposer dans la grille ----------
+let drag = null;
+const SNAP = 15, PX_MIN = HOUR_PX / 60;
+const snap = (min) => Math.round(min / SNAP) * SNAP;
+function attachGridDrag(sc) {
+  const cols = sc.querySelector('.dg-cols');
+  let pending = null;
+  const preventScroll = (e) => { if (drag) e.preventDefault(); };
+  sc.addEventListener('touchmove', preventScroll, { passive: false });
+  cols.onpointerdown = (e) => {
+    const el = e.target.closest('[data-drag]'); if (!el || e.target.closest('.check')) return;
+    const resize = !!e.target.closest('[data-resize]');
+    const start = { el, y: e.clientY, x: e.clientX, top: parseFloat(el.style.top), height: parseFloat(el.style.height), resize, id: e.pointerId, ref: el.dataset.drag };
+    const begin = () => {
+      drag = start; pending = null; vibrate(20);
+      el.classList.add('dragging'); sc.style.overflowY = 'hidden';
+      try { el.setPointerCapture(start.id); } catch {}
+    };
+    if (resize) { e.preventDefault(); begin(); return; }
+    pending = { start, timer: setTimeout(begin, 320) };
+  };
+  cols.onpointermove = (e) => {
+    if (pending && !drag) {
+      if (Math.abs(e.clientY - pending.start.y) > 8 || Math.abs(e.clientX - pending.start.x) > 8) { clearTimeout(pending.timer); pending = null; }
+      return;
+    }
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y;
+    if (drag.resize) {
+      const h = Math.max(SNAP * PX_MIN, snap((drag.height + dy) / PX_MIN) * PX_MIN);
+      drag.el.style.height = h - 2 + 'px'; drag.newH = h;
+    } else {
+      const top = Math.max(0, Math.min(24 * HOUR_PX - drag.height, snap((drag.top + dy) / PX_MIN) * PX_MIN));
+      drag.el.style.top = top + 'px'; drag.newTop = top;
+    }
+    const startMin = Math.round((drag.newTop ?? drag.top) / PX_MIN), dur = Math.round(((drag.newH ?? drag.height + 2)) / PX_MIN);
+    drag.el.dataset.time = `${P.toHM(startMin)} – ${P.toHM(startMin + dur)}`;
+    // défilement automatique près des bords
+    const r = sc.getBoundingClientRect();
+    if (e.clientY < r.top + 40) { sc.scrollTop -= 10; drag.y += 10; } else if (e.clientY > r.bottom - 40) { sc.scrollTop += 10; drag.y -= 10; }
+  };
+  const end = async (e) => {
+    if (pending) { clearTimeout(pending.timer); pending = null; }
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const d = drag; drag = null; sc.style.overflowY = '';
+    d.el.classList.remove('dragging');
+    if (d.newTop == null && d.newH == null) return;
+    justDragged = true; setTimeout(() => { justDragged = false; }, 80);
+    const startMin = Math.round((d.newTop ?? d.top) / PX_MIN), dur = Math.max(SNAP, Math.round((d.newH ?? d.height + 2) / PX_MIN));
+    const [kind, id] = d.ref.split(/:(.+)/);
+    if (kind === 'task') {
+      const t = state.tasks.find(x => x.id === id); if (!t) return;
+      t.plan = { day: sel, start: P.toHM(startMin) }; if (d.newH != null) t.duration = dur;
+      save(); rerender(); toast(`${P.toHM(startMin)} – ${P.toHM(startMin + P.durationOf(t))}`);
+    } else {
+      const ev = events.find(x => x.id === id); if (!ev) return;
+      try {
+        await Cal.updateEvent(ev.id, { title: ev.title, allDay: false, startDay: sel, endDay: sel, startTime: P.toHM(startMin), endTime: P.toHM(Math.min(1439, startMin + (d.newH != null ? dur : Math.round((ev.end - ev.start) / 60000)))), location: ev.location, description: ev.description });
+        loadedKey = ''; rerender(); refreshUpcoming(); toast('Événement déplacé ✓');
+      } catch (err) { toast('Échec : ' + (err?.message || err)); rerender(); }
+    }
+  };
+  cols.onpointerup = end; cols.onpointercancel = end;
+}
+
 let savedScroll = null;
 
 export function onAgendaClick(e) {
@@ -312,9 +429,16 @@ export function onAgendaClick(e) {
   const day = e.target.closest('[data-ag-day]');
   if (day) { sel = day.dataset.agDay; gridScrolled = false; savedScroll = null; if (mode === 'week') { $('day-' + sel)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); document.querySelectorAll('.ws-day').forEach(b => b.classList.toggle('sel', b.dataset.agDay === sel)); } else rerender(); return true; }
   if (e.target.closest('[data-ag-connect]')) { connect(); return true; }
+  if (justDragged) return true;
+  const bt = e.target.closest('[data-blk-task]');
+  if (bt) {
+    const task = state.tasks.find(x => x.id === bt.dataset.blkTask); if (!task) return true;
+    if (e.target.closest('[data-blk-check]')) { toggleTaskFn(task); rerender(); if (task.done) toast('Bravo ✓'); } else openBlock(task);
+    return true;
+  }
   const rt = e.target.closest('[data-ag-routine]'); if (rt) return true;
   const slot = e.target.closest('[data-slot]');
-  if (slot && !e.target.closest('[data-ev],[data-ag-task]')) {
+  if (slot && !e.target.closest('[data-ev],[data-ag-task],[data-blk-task]')) {
     const rect = slot.getBoundingClientRect();
     const mins = Math.max(0, Math.min(23 * 60 + 30, Math.floor((e.clientY - rect.top) / HOUR_PX * 2) * 30));
     const st = `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`, en = `${pad(Math.floor((mins + 60) / 60) % 24)}:${pad(mins % 60)}`;
@@ -539,8 +663,8 @@ async function addImported() {
 }
 async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }
 
-export function initAgenda(render, openTask, toggleTask) {
-  rerender = render; openTaskFn = openTask; toggleTaskFn = (t) => { t.done = !t.done; t.doneAt = t.done ? Date.now() : null; save(); vibrate(); };
+export function initAgenda(render, openTask, toggleTask, onFocus) {
+  rerender = render; openTaskFn = openTask; focusFn = onFocus || (() => {}); toggleTaskFn = (t) => { t.done = !t.done; t.doneAt = t.done ? Date.now() : null; save(); vibrate(); };
   setKind = segment($('eKind'), 'event', (v) => { kind = v; readFields(); syncFields(); });
   switchCtl($('eAllDay'), false, (v) => { f.allDay = v; syncFields(); });
   $('eQuick').addEventListener('input', () => { clearTimeout(quickTimer); quickTimer = setTimeout(quickPreview, 180); });
@@ -553,6 +677,8 @@ export function initAgenda(render, openTask, toggleTask) {
   $('eIcsFile').onchange = () => { const file = $('eIcsFile').files[0]; $('eIcsFile').value = ''; if (file) importIcsFile(file); };
   $('eDocBtn').onclick = () => openImport('claude');
   $('evView').onclick = onEventView;
+  $('blockSheetBody').onclick = onBlockAction;
+
   $('importList').onclick = (e) => { const r = e.target.closest('[data-imp]'); if (!r) return; const i = +r.dataset.imp; importSel.has(i) ? importSel.delete(i) : importSel.add(i); renderImport(); };
   $('importAll').onclick = () => { importSel = importSel.size === imported.length ? new Set() : new Set(imported.map((_, i) => i)); renderImport(); };
   $('importAdd').onclick = addImported;

@@ -14,6 +14,8 @@ To-do list Android personnelle. Les données restent sur le téléphone.
 - **Bilan de la semaine** : statistiques, réflexion, envoi à Claude pour planifier la semaine suivante
 - **Focus** : minuteur réglable lié à une tâche
 - **Verrouillage par empreinte** et **corbeille** (30 jours)
+- **Préparer demain** : rituel du soir (22 h) avec checklist, type de journée détecté via l'agenda (ENI / entreprise / week-end), propositions adaptées à tes objectifs, « Lire maintenant », apprentissage selon tes réponses
+- **Blocs de tâches** : durée estimée, repère concentration, blocs déplaçables dans la vue Jour, notification au début du bloc avec ▶ Focus
 - **Coach Claude** : prépare une demande (analyse, plan, question) pour l'appli Claude via le partage Android, puis importe le plan proposé (aucune clé API)
 
 ## Installer

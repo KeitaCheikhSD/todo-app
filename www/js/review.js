@@ -3,6 +3,7 @@ import { state, save, uid, todayIso, isoDay, parseDay, addDays, periodKey, routi
 import { $, esc, toast, vibrate, autosize } from './ui.js';
 import { reviewPrompt } from './coach.js';
 import { isNative } from './native.js';
+import { planKept } from './planner.js';
 
 let rerender = () => {}, goFn = () => {}, sent = false;
 const draft = () => (state.reviewDraft ||= { week: isoWeek(new Date()), good: '', hard: '', focus: '' });
@@ -35,7 +36,8 @@ function weekStats() {
     return { g, pct, delta: before == null ? null : pct - before };
   });
   const focusMin = (state.focusLog || []).filter(f => f.at >= from && f.at < to).reduce((a, f) => a + f.min, 0);
-  return { start, end, done, created, late, routines, rate: rN ? Math.round(rOk / rN * 100) : null, goals, focusMin, last };
+  const kept = planKept(isoDay(start), isoDay(end));
+  return { start, end, done, created, late, routines, rate: rN ? Math.round(rOk / rN * 100) : null, goals, focusMin, last, kept };
 }
 
 function summaryText(s) {
@@ -45,6 +47,7 @@ function summaryText(s) {
     `Tâches terminées : ${s.done.length} (créées : ${s.created.length}, en retard actuellement : ${s.late.length}).`,
     s.rate != null ? `Routines tenues : ${s.rate} % — ` + s.routines.map(x => `${x.r.title} ${x.ok}/${x.n}`).join(', ') : 'Pas de routine suivie cette semaine.',
     s.goals.length ? 'Objectifs : ' + s.goals.map(x => `${x.g.title} ${x.pct} %${x.delta != null ? ` (${x.delta >= 0 ? '+' : ''}${x.delta} pts)` : ''}`).join(' ; ') : '',
+    s.kept ? `Propositions acceptées et tenues : ${s.kept.pct} % (${s.kept.ok}/${s.kept.n}).` : '',
     s.focusMin ? `Temps de focus : ${Math.round(s.focusMin / 60 * 10) / 10} h.` : '',
     d.good && `Ce qui a bien marché : ${d.good}`,
     d.hard && `Ce qui a coincé : ${d.hard}`,
@@ -65,6 +68,7 @@ export function renderReview(main) {
       <div class="stat"><b>${s.done.length}</b><span>tâches faites</span></div>
       <div class="stat"><b>${s.rate == null ? '–' : s.rate + ' %'}</b><span>routines tenues</span></div>
       <div class="stat ${s.late.length ? 'warn' : ''}"><b>${s.late.length}</b><span>en retard</span></div>
+      ${s.kept ? `<div class="stat"><b>${s.kept.pct} %</b><span>propositions tenues (${s.kept.ok}/${s.kept.n})</span></div>` : ''}
       ${s.focusMin ? `<div class="stat"><b>${Math.floor(s.focusMin / 60)}h${String(s.focusMin % 60).padStart(2, '0')}</b><span>de focus</span></div>` : ''}
     </div>
     ${s.routines.length ? `<div class="section-title">Routines</div><div class="card">${s.routines.map(x => `<div class="rv-row"><span>${esc(x.r.title)}</span><b>${x.ok}/${x.n}</b></div>${bar(Math.round(x.ok / x.n * 100), x.ok / x.n >= .7 ? 'var(--ok)' : x.ok / x.n >= .4 ? 'var(--p2)' : 'var(--danger)')}`).join('')}</div>` : ''}
@@ -103,7 +107,7 @@ function finish() {
   state.reviews = state.reviews.filter(r => r.week !== isoWeek(new Date()));
   state.reviews.unshift({
     id: uid(), week: isoWeek(new Date()), at: Date.now(),
-    stats: { done: s.done.length, rate: s.rate, late: s.late.length, focusMin: s.focusMin },
+    stats: { done: s.done.length, rate: s.rate, late: s.late.length, focusMin: s.focusMin, kept: s.kept?.pct ?? null },
     goals: Object.fromEntries(state.goals.map(g => [g.id, goalProgress(g).pct])),
     answers: { good: d.good, hard: d.hard, focus: d.focus },
   });

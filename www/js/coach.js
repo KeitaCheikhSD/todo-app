@@ -57,6 +57,11 @@ function context() {
     L.push('', '## Mon agenda (6 prochaines semaines)');
     evs.forEach(e => L.push(`- ${e.startDay}${e.endDay !== e.startDay ? ' → ' + e.endDay : ''}${e.allDay ? '' : ' ' + new Date(e.start).toTimeString().slice(0, 5) + '–' + new Date(e.end).toTimeString().slice(0, 5)} : ${e.title}${e.location ? ' (' + e.location + ')' : ''}`));
   }
+  const plannedToday = state.tasks.filter(t => t.plan?.day === todayIso()).sort((a, b) => a.plan.start.localeCompare(b.plan.start));
+  if (plannedToday.length) {
+    L.push('', "## Mon planning d'aujourd'hui");
+    plannedToday.forEach(t => L.push(`- ${t.plan.start} (${t.duration || 30} min) : ${t.title}${t.done ? ' [fait]' : ''}`));
+  }
   L.push('', `Tâches terminées ces 7 derniers jours : ${state.tasks.filter(t => t.done && t.doneAt > Date.now() - 7 * 864e5).length}`);
   if (state.settings.coachNotes && state.notes.length) {
     L.push('', '## Mes notes');

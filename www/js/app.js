@@ -1,5 +1,5 @@
 // Point d'entrée : navigation, menu latéral, listes, réglages
-import { state, save, uid, onSave, replaceState, COLORS, periodKey, routineDone } from './store.js';
+import { state, save, uid, onSave, replaceState, COLORS, periodKey, routineDone, todayIso } from './store.js';
 import { $, esc, toast, openSheet, closeSheets, anySheetOpen, switchCtl } from './ui.js';
 import * as T from './tasks.js';
 import * as R from './routines.js';
@@ -11,6 +11,8 @@ import * as Tr from './trash.js';
 import * as Rv from './review.js';
 import * as F from './focus.js';
 import * as L from './lock.js';
+import * as P from './planner.js';
+import * as Rt from './ritual.js';
 import { scheduleSync, syncNow, initNotifications, exportBackup, parseBackup, isNative } from './native.js';
 
 let page = 'tasks'; // tasks | routines | goals | notes | settings
@@ -23,6 +25,7 @@ const PAGES = {
   coach: { title: 'Coach Claude' },
   review: { title: 'Bilan de la semaine' },
   focus: { title: 'Focus' },
+  tomorrow: { title: 'Préparer demain' },
   settings: { title: 'Réglages' },
   trash: { title: 'Corbeille' },
 };
@@ -33,7 +36,7 @@ function render() {
   let sub = '';
   $('chips').hidden = page !== 'tasks';
   $('listMenuBtn').hidden = true;
-  $('fab').hidden = ['settings', 'coach', 'trash', 'review', 'focus'].includes(page);
+  $('fab').hidden = ['settings', 'coach', 'trash', 'review', 'focus', 'tomorrow'].includes(page);
   document.body.dataset.page = page;
   if (page === 'tasks') {
     $('chips').innerHTML = T.renderChips();
@@ -41,6 +44,8 @@ function render() {
     $('viewTitle').textContent = h.title;
     $('listMenuBtn').hidden = !h.listMenu;
     sub = T.renderTasks(main);
+    const hour = new Date().getHours();
+    if ((hour >= 20 || hour < 2) && Rt.ritualSettings().on && !Rt.ritualDoneFor(Rt.targetDay())) main.insertAdjacentHTML('afterbegin', `<button class="rt-banner" data-go-ritual>🌙 <span><b>Préparer demain</b><small>2 minutes : ta préparation et ce que tu veux avancer</small></span>›</button>`);
   } else {
     $('viewTitle').textContent = PAGES[page].title;
     if (page === 'agenda') sub = A.renderAgenda(main);
@@ -50,6 +55,7 @@ function render() {
     if (page === 'coach') sub = C.renderCoach(main);
     if (page === 'review') sub = Rv.renderReview(main);
     if (page === 'focus') sub = F.renderFocus(main); else F.leaveFocus();
+    if (page === 'tomorrow') sub = Rt.renderRitual(main);
     if (page === 'settings') sub = renderSettings(main);
     if (page === 'trash') sub = Tr.renderTrash(main);
   }
@@ -70,7 +76,7 @@ function renderDrawer() {
   const rLeft = rToday.filter(r => !routineDone(r)).length;
   const item = (id, emoji, label, count) => `<button class="d-item ${page === id ? 'on' : ''}" data-go="${id}"><span class="d-emoji">${emoji}</span>${label}${count ? `<span class="d-count">${count}</span>` : ''}</button>`;
   $('drawerNav').innerHTML =
-    item('tasks', '✅', 'Tâches', open) + item('agenda', '📅', 'Agenda') + item('routines', '🔁', 'Routines', rLeft) +
+    item('tasks', '✅', 'Tâches', open) + item('agenda', '📅', 'Agenda') + item('tomorrow', '🌙', 'Préparer demain', Rt.ritualDoneFor(Rt.targetDay()) ? '✓' : '') + item('routines', '🔁', 'Routines', rLeft) +
     item('goals', '🎯', 'Vision', goals) + item('notes', '📝', 'Notes', state.notes.length) + item('coach', '✨', 'Coach Claude') + item('review', '🗓️', 'Bilan de la semaine') + item('focus', '⏱️', 'Focus', F.drawerBadge());
   R.renderDrawerRoutines($('drawerRoutines'));
   $('drawerRoutinesTitle').textContent = rToday.length ? `Routines du jour · ${rToday.length - rLeft}/${rToday.length}` : 'Routines du jour';
@@ -122,6 +128,12 @@ function renderSettings(main) {
       <div class="field" id="sDailyTime" ${d.on ? '' : 'hidden'}><label>Heure</label><input class="input" type="time" id="sTime" value="${d.time}"></div>
     </div>
     <div class="card">
+      <div class="toggle-row"><div><div>🌙 Rituel « Préparer demain »</div><div class="hint">Notification chaque soir</div></div><button class="switch ${Rt.ritualSettings().on ? 'on' : ''}" id="rtOn"></button></div>
+      <div class="field" id="rtWhen" ${Rt.ritualSettings().on ? '' : 'hidden'}><label>Heure</label><input class="input" type="time" id="rtTime" value="${Rt.ritualSettings().time}"></div>
+      <div class="field"><label>Propositions</label>${Rt.ritualSettings().templates.map((t, i) => `<div class="cal-row"><div class="cal-name">${esc(t.title)}<small>${t.types.map(k => Rt.TYPES[k].emoji).join(' ')} · ${t.minutes} min${/^\d/.test(t.time) ? ' · ' + t.time : ''}</small></div><button class="switch ${t.on ? 'on' : ''}" data-rt-tpl="${i}"></button></div>`).join('')}</div>
+      <div class="toggle-row"><div><div>Notification au début de chaque bloc</div><div class="hint">Avec les boutons ▶ Focus et ✓ Fait</div></div><button class="switch ${P.plannerSettings().notifyBlocks ? 'on' : ''}" id="pNotif"></button></div>
+    </div>
+    <div class="card">
       <div class="toggle-row"><div><div>Revue de la semaine</div><div class="hint">Notification pour faire ton bilan</div></div><button class="switch" id="sReview"></button></div>
       <div class="row" id="sReviewWhen" ${Rv.reviewSettings().on ? '' : 'hidden'}>
         <select class="input" id="sReviewDay">${['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'].map((n, i) => `<option value="${i}" ${Rv.reviewSettings().weekday === i ? 'selected' : ''}>${n}</option>`).join('')}</select>
@@ -159,6 +171,11 @@ function renderSettings(main) {
   main.querySelector('[data-go-trash]').onclick = () => go('trash');
   $('sLock').onclick = async () => { const want = !L.lockSettings().on; await L.setLock(want); render(); };
   $('sLockDelaySel').onchange = () => { L.lockSettings().delayMin = Number($('sLockDelaySel').value); save(); };
+  const rts = Rt.ritualSettings();
+  switchCtl($('rtOn'), rts.on, (v) => { rts.on = v; $('rtWhen').hidden = !v; save(); });
+  $('rtTime').onchange = () => { rts.time = $('rtTime').value || '22:00'; save(); };
+  main.querySelectorAll('[data-rt-tpl]').forEach(b => { b.onclick = () => { const t = rts.templates[+b.dataset.rtTpl]; t.on = !t.on; b.classList.toggle('on', t.on); save(); }; });
+  switchCtl($('pNotif'), P.plannerSettings().notifyBlocks, (v) => { P.plannerSettings().notifyBlocks = v; save(); });
   const rv = Rv.reviewSettings();
   switchCtl($('sReview'), rv.on, (v) => { rv.on = v; $('sReviewWhen').hidden = !v; save(); });
   $('sReviewDay').onchange = () => { rv.weekday = Number($('sReviewDay').value); save(); };
@@ -181,6 +198,7 @@ function renderSettings(main) {
 
 // ---------- Événements ----------
 function onMainClick(e) {
+  if (e.target.closest('[data-go-ritual]')) return go('tomorrow');
   if (page === 'tasks') return T.onMainClick(e);
   if (page === 'agenda') return A.onAgendaClick(e);
   if (page === 'routines') return R.onRoutineClick(e);
@@ -190,6 +208,7 @@ function onMainClick(e) {
   if (page === 'trash') return Tr.onTrashClick(e, render);
   if (page === 'review') return Rv.onReviewClick(e);
   if (page === 'focus') return F.onFocusClick(e);
+  if (page === 'tomorrow') return Rt.onRitualClick(e);
 }
 
 function init() {
@@ -201,8 +220,9 @@ function init() {
   C.initCoach(render);
   Rv.initReview(render, go);
   F.initFocus(render);
+  Rt.initRitual(render, (t, min) => { F.startFocus(t.id, min); F.runNow(); go('focus'); }, go);
   L.initLock();
-  A.initAgenda(render, (t) => T.openTask(t), null);
+  A.initAgenda(render, (t) => T.openTask(t), (t) => { t.done = !t.done; t.doneAt = t.done ? Date.now() : null; save(); }, (t, min) => { F.startFocus(t.id, min); F.runNow(); go('focus'); });
   T.attachGestures($('main'));
 
   $('main').addEventListener('click', onMainClick);
@@ -252,6 +272,12 @@ function init() {
 
   // Actions depuis les notifications
   initNotifications({
+    block: (action, ex) => {
+      const t = state.tasks.find(x => x.id === ex.id); if (!t) return;
+      if (action === 'focus') { F.startFocus(t.id, P.durationOf(t)); F.runNow(); go('focus'); }
+      else if (action === 'done') { if (!t.done) { t.done = true; t.doneAt = Date.now(); save(); } go('agenda'); toast('Tâche terminée ✓'); }
+      else go('agenda');
+    },
     task: (action, ex) => {
       const t = state.tasks.find(x => x.id === ex.id); if (!t) return;
       if (action === 'done') { if (!t.done) T.toggleDone(t, true); go('tasks'); toast('Tâche terminée ✓'); }
@@ -264,11 +290,13 @@ function init() {
       go('routines');
     },
     goal: (action, ex) => { const g = state.goals.find(x => x.id === ex.id); go('goals'); if (g) G.openGoal(g); },
-    digest: () => go('tasks'),
+    digest: () => go('agenda'),
     review: () => go('review'),
     focus: () => go('focus'),
+    ritual: () => go('tomorrow'),
   });
 
+  onSave(() => { if (Rt.syncLinkedRoutines()) save(); });
   onSave(scheduleSync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
   // Rafraîchit à minuit / toutes les minutes (retards, routines du jour)

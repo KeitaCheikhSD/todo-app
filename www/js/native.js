@@ -76,9 +76,36 @@ function buildNotifications() {
       const d = addDays(today, i);
       if (!routineAppliesOn(r, d)) continue;
       if (r.log[periodKey(r, d)]) continue;
+      if (state.tasks.some(t => t.routineId === r.id && t.plan?.day === isoDay(d))) continue; // déjà prévu via le rituel
       const when = at(isoDay(d), r.time);
       if (when <= now) continue;
       out.push({ id: ROUTINE_BASE + r.nid * 20 + i, title: '🔁 ' + r.title, body: 'Routine du jour', schedule: { at: when, allowWhileIdle: true }, actionTypeId: 'ROUTINE', extra: { kind: 'routine', id: r.id, period: periodKey(r, d) }, smallIcon: 'ic_stat_notify' });
+    }
+  }
+
+  // Début des blocs planifiés
+  const ps = state.settings.planner;
+  if (!ps || ps.notifyBlocks !== false) {
+    for (const t of state.tasks) {
+      if (t.done || !t.plan || t.plan.day < todayIso()) continue;
+      const when = at(t.plan.day, t.plan.start);
+      if (when <= now) continue;
+      if (!t.blockNotifId) t.blockNotifId = nextId();
+      const d = t.duration || 30;
+      out.push({ id: t.blockNotifId, title: `⏱ ${t.title}`, body: `C'est le moment · ${d < 60 ? d + ' min' : d / 60 + ' h'}${t.deep ? ' · concentration' : ''}`, schedule: { at: when, allowWhileIdle: true }, actionTypeId: 'BLOCK', extra: { kind: 'block', id: t.id }, smallIcon: 'ic_stat_notify' });
+    }
+  }
+
+  // Rituel du soir « Préparer demain »
+  const rt = state.settings.ritual;
+  if (rt?.on) {
+    for (let i = 0; i < DAYS_AHEAD; i++) {
+      const d = addDays(today, i), next = isoDay(addDays(d, 1));
+      if (state.ritualLog?.[next]?.done) continue;
+      const when = at(isoDay(d), rt.time || '22:00');
+      if (when <= now) continue;
+      const tomorrowName = addDays(d, 1).toLocaleDateString('fr-FR', { weekday: 'long' });
+      out.push({ id: 970000 + i, title: '🌙 Préparer demain', body: rt.setup ? `2 minutes pour ${tomorrowName} : ta préparation et ce que tu veux avancer.` : 'Configure ton rituel du soir (2 min).', schedule: { at: when, allowWhileIdle: true }, extra: { kind: 'ritual' }, smallIcon: 'ic_stat_notify' });
     }
   }
 
@@ -106,9 +133,14 @@ function buildNotifications() {
       if (due.length) parts.push(`${due.length} tâche${due.length > 1 ? 's' : ''}${late ? ` (dont ${late} en retard)` : ''}`);
       if (routines.length) parts.push(`${routines.length} routine${routines.length > 1 ? 's' : ''}`);
       const names = due.sort((a, b) => b.priority - a.priority).slice(0, 3).map(t => t.title).join(', ');
+      const planned = state.tasks.filter(t => !t.done && t.plan?.day === iso).sort((a, b) => a.plan.start.localeCompare(b.plan.start));
+      const evs = getUpcoming().filter(e => !e.allDay && e.startDay === iso).length;
+      const body = planned.length
+        ? `Ton plan : ${planned.length} bloc${planned.length > 1 ? 's' : ''}${evs ? ` et ${evs} événement${evs > 1 ? 's' : ''}` : ''} · premier à ${planned[0].plan.start} — ${planned[0].title}`
+        : parts.length ? parts.join(' · ') + (names ? ' — ' + names : '') + ' · Touche pour planifier ta journée' : 'Rien de prévu aujourd\'hui. Profite !';
       out.push({
         id: DIGEST_BASE + i, title: '☀️ Ta journée',
-        body: parts.length ? parts.join(' · ') + (names ? ' — ' + names : '') : 'Rien de prévu aujourd\'hui. Profite !',
+        body,
         schedule: { at: when, allowWhileIdle: true }, extra: { kind: 'digest' }, smallIcon: 'ic_stat_notify',
       });
     }
@@ -141,6 +173,7 @@ export async function initNotifications(handlers) {
     await LN.registerActionTypes({ types: [
       { id: 'TASK', actions: [{ id: 'done', title: '✓ Fait' }, { id: 'snooze', title: 'Dans 1 h' }] },
       { id: 'ROUTINE', actions: [{ id: 'done', title: '✓ Fait' }] },
+      { id: 'BLOCK', actions: [{ id: 'focus', title: '▶ Focus' }, { id: 'done', title: '✓ Fait' }] },
     ] });
   } catch {}
   LN.addListener('localNotificationActionPerformed', (ev) => {
@@ -154,7 +187,9 @@ export async function initNotifications(handlers) {
 // Le widget natif lit ces données dans les préférences partagées (CapacitorStorage)
 export function updateWidget() {
   if (!P.Preferences) return;
-  const tasks = state.tasks.filter(t => !t.done && t.due).map(t => ({ t: t.title, d: t.due, h: t.dueTime || '', p: t.priority }));
+  const tasks = state.tasks.filter(t => !t.done && (t.due || t.plan)).map(t => t.plan && t.plan.day >= todayIso()
+    ? { t: t.title, d: t.plan.day, h: t.plan.start, p: t.priority }
+    : { t: t.title, d: t.due, h: t.dueTime || '', p: t.priority }).filter(x => x.d);
   const routines = state.routines.map(r => ({ t: r.title, f: r.freq, days: r.days, w: r.weekday ?? 1, m: r.monthDay || 1, done: Object.keys(r.log).slice(-40) }));
   const events = getUpcoming().slice(0, 80).map(e => ({ t: e.title, d: e.startDay, e: e.endDay, h: e.allDay ? '' : new Date(e.start).toTimeString().slice(0, 5) }));
   P.Preferences.set({ key: 'widget_data', value: JSON.stringify({ tasks, routines, events }) }).catch(() => {});
