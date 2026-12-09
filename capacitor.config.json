@@ -1,0 +1,8 @@
+{
+  "appId": "com.keita.todo",
+  "appName": "Mes tâches",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_notify", "iconColor": "#2f6f5e" }
+  }
+}
