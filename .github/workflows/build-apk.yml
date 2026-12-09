@@ -41,7 +41,12 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          if ! ./gradlew assembleDebug --no-daemon > build.log 2>&1; then
+            grep -E "What went wrong|error:|Error|FAILURE|Could not|>" build.log | head -60 > err.txt
+            msg=$(sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' err.txt | head -c 6000)
+            echo "::error title=Gradle::$msg"
+            exit 1
+          fi
           cp app/build/outputs/apk/debug/app-debug.apk ../MesTaches.apk
 
       - uses: actions/upload-artifact@v4
