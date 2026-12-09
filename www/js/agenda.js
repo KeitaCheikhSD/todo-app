@@ -4,7 +4,7 @@ import { $, esc, icon, toast, openSheet, closeSheets, segment, switchCtl, vibrat
 import * as Cal from './calendar.js';
 import { isNative, updateWidget } from './native.js';
 
-let mode = 'week', sel = todayIso(), events = [], loadedKey = '', loading = false, rerender = () => {}, openTaskFn = () => {}, toggleTaskFn = () => {};
+let mode = (Cal.calSettings().view) || 'day', sel = todayIso(), events = [], loadedKey = '', loading = false, rerender = () => {}, openTaskFn = () => {}, toggleTaskFn = () => {};
 
 const WD = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const monday = (d) => addDays(d, -((d.getDay() + 6) % 7));
@@ -12,7 +12,7 @@ const fmtDay = (iso, opts = { weekday: 'long', day: 'numeric', month: 'long' }) 
 
 function range() {
   const d = parseDay(sel);
-  if (mode === 'week') { const s = monday(d); return [isoDay(s), isoDay(addDays(s, 6))]; }
+  if (mode === 'week' || mode === 'day') { const s = monday(d); return [isoDay(s), isoDay(addDays(s, 6))]; }
   const first = new Date(d.getFullYear(), d.getMonth(), 1), s = monday(first);
   return [isoDay(s), isoDay(addDays(s, 41))];
 }
@@ -99,7 +99,8 @@ export function renderAgenda(main) {
   const d = parseDay(sel);
   const [a, b] = range();
   let title;
-  if (mode === 'week') {
+  if (mode === 'day') title = fmtDay(sel, { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
+  else if (mode === 'week') {
     const s = parseDay(a), e = parseDay(b);
     title = s.getMonth() === e.getMonth() ? `${s.getDate()} – ${e.getDate()} ${e.toLocaleDateString('fr-FR', { month: 'short', year: e.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined })}`
       : `${s.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} – ${e.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
@@ -110,8 +111,8 @@ export function renderAgenda(main) {
       <button class="icon-btn" data-ag-nav="-1" aria-label="Précédent">‹</button>
       <div class="ag-title">${esc(title)}</div>
       <button class="icon-btn" data-ag-nav="1" aria-label="Suivant">›</button>
-      <button class="chip sm" data-ag-today>Auj.</button>
-      <div class="seg mini">${[['week', 'Sem.'], ['month', 'Mois']].map(([v, n]) => `<button data-ag-mode="${v}" class="${mode === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+      ${sel !== todayIso() ? '<button class="chip sm" data-ag-today>Auj.</button>' : ''}
+      <div class="seg mini">${[['day', 'Jour'], ['week', 'Sem.'], ['month', 'Mois']].map(([v, n]) => `<button data-ag-mode="${v}" class="${mode === v ? 'on' : ''}">${n}</button>`).join('')}</div>
     </div>`;
   if (!enabled) html += `
     <div class="card connect">
@@ -120,7 +121,9 @@ export function renderAgenda(main) {
       <div class="actions"><button class="btn primary" data-ag-connect>Autoriser l'accès</button></div>
     </div>`;
 
-  if (mode === 'week') {
+  if (mode === 'day') {
+    html += weekStrip(a) + dayGrid(sel);
+  } else if (mode === 'week') {
     const s = parseDay(a);
     html += `<div class="week-strip">${[0, 1, 2, 3, 4, 5, 6].map(i => {
       const iso = isoDay(addDays(s, i)); const it = dayItems(iso);
@@ -138,20 +141,130 @@ export function renderAgenda(main) {
     html += `<div class="section-title">${fmtDay(sel)}</div>` + dayBlock(sel, false);
   }
   main.innerHTML = html;
+  if (mode === 'day') afterDayGrid();
   if (loadedKey !== a + b) load();
   if (mode === 'week' && sel !== todayIso() && scrollPending) { scrollPending = false; requestAnimationFrame(() => $('day-' + sel)?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }
   return enabled ? (loading ? 'Chargement…' : 'Google Agenda · tâches · routines') : 'Tâches et routines';
 }
 let scrollPending = false;
 
+// ---------- Vue jour : grille horaire ----------
+const HOUR_PX = 56;
+let gridScrolled = false;
+function weekStrip(a) {
+  const s = parseDay(a);
+  return `<div class="week-strip">${[0, 1, 2, 3, 4, 5, 6].map(i => {
+    const iso = isoDay(addDays(s, i)); const it = dayItems(iso);
+    const dots = [...new Set(it.ev.map(e => e.color))].slice(0, 3).map(c => `<i style="background:${c}"></i>`).join('') + (it.tasks.length ? '<i class="t"></i>' : '');
+    return `<button class="ws-day ${iso === sel ? 'sel' : ''} ${iso === todayIso() ? 'today' : ''}" data-ag-day="${iso}"><span>${WD[i]}</span><b>${addDays(s, i).getDate()}</b><em>${dots}</em></button>`;
+  }).join('')}</div>`;
+}
+// Répartit les éléments qui se chevauchent en colonnes
+function layout(items) {
+  items.sort((x, y) => x.s - y.s || y.e - x.e);
+  let cluster = [], clusterEnd = -1;
+  const flush = () => { const cols = Math.max(...cluster.map(i => i.col)) + 1; cluster.forEach(i => { i.cols = cols; }); cluster = []; };
+  for (const it of items) {
+    if (it.s >= clusterEnd && cluster.length) flush();
+    const used = cluster.filter(c => c.e > it.s).map(c => c.col);
+    let col = 0; while (used.includes(col)) col++;
+    it.col = col; cluster.push(it); clusterEnd = Math.max(clusterEnd, it.e);
+  }
+  if (cluster.length) flush();
+  return items;
+}
+function dayGrid(iso) {
+  const { ev, tasks, late, routines } = dayItems(iso);
+  const dayStart = parseDay(iso).getTime();
+  const isToday = iso === todayIso();
+  const toMin = (ms) => Math.round((ms - dayStart) / 60000);
+  const items = [];
+  ev.filter(e => !e.allDay).forEach(e => items.push({ kind: 'ev', e, s: Math.max(0, toMin(e.start)), e2: e, e: Math.min(1440, Math.max(toMin(e.end), toMin(e.start) + 15)) }));
+  const hmMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  tasks.filter(t => t.dueTime).forEach(t => items.push({ kind: 'task', t, s: hmMin(t.dueTime), e: hmMin(t.dueTime) + 30 }));
+  routines.filter(r => r.time).forEach(r => items.push({ kind: 'routine', r, s: hmMin(r.time), e: hmMin(r.time) + 20 }));
+  layout(items);
+
+  const allDay = ev.filter(e => e.allDay);
+  const untimed = [...late, ...tasks.filter(t => !t.dueTime)];
+  const untimedR = routines.filter(r => !r.time);
+  let top = '';
+  if (allDay.length || untimed.length || untimedR.length) {
+    top = `<div class="dg-top">
+      ${allDay.map(e => { const days = Math.round((parseDay(e.endDay) - parseDay(e.startDay)) / 864e5) + 1, nth = Math.round((parseDay(iso) - parseDay(e.startDay)) / 864e5) + 1;
+        return `<div class="dg-allday" data-ev="${esc(e.id)}" style="--c:${e.color}"><span>${esc(e.title)}</span>${days > 1 ? `<small>${nth}/${days}</small>` : ''}</div>`; }).join('')}
+      ${untimed.map(taskRow).join('')}
+      ${untimedR.length ? `<div class="ag-routines">${untimedR.map(r => `<span class="${isToday && routineDone(r) ? 'done' : ''}">🔁 ${esc(r.title)}</span>`).join('')}</div>` : ''}
+    </div>`;
+  }
+  const hours = Array.from({ length: 24 }, (_, h) => `<div class="dg-hour" style="top:${h * HOUR_PX}px"><span>${h ? pad(h) + ':00' : ''}</span></div>`).join('');
+  const blocks = items.map(it => {
+    const top = it.s / 60 * HOUR_PX, height = Math.max(20, (it.e - it.s) / 60 * HOUR_PX - 2);
+    const left = `calc(${it.col} * (100% / ${it.cols}))`, width = `calc(100% / ${it.cols} - 3px)`;
+    const style = `top:${top}px;height:${height}px;left:${left};width:${width}`;
+    const small = height < 34;
+    if (it.kind === 'ev') {
+      const e = it.e2, past = e.end < Date.now();
+      return `<div class="dg-ev ${small ? 'small' : ''} ${past ? 'past' : ''}" data-ev="${esc(e.id)}" style="${style};--c:${e.color}">
+        <b>${esc(e.title)}</b>${small ? '' : `<small>${hm(e.start)} – ${hm(e.end)}${e.location && height > 52 ? ' · ' + esc(e.location) : ''}</small>`}</div>`;
+    }
+    if (it.kind === 'task') {
+      const t = it.t;
+      return `<div class="dg-task p${t.priority} ${t.done ? 'done' : ''}" data-ag-task="${t.id}" style="${style}"><button class="check" data-ag-check aria-label="Terminer">${icon.check}</button><span data-ag-open>${esc(t.title)}</span></div>`;
+    }
+    const r = it.r;
+    return `<div class="dg-routine ${isToday && routineDone(r) ? 'done' : ''}" data-ag-routine="${r.id}" style="${style}">🔁 ${esc(r.title)}</div>`;
+  }).join('');
+  const nowMin = isToday ? (Date.now() - dayStart) / 60000 : null;
+  return `${top}
+    <div class="dg-scroll" id="dgScroll">
+      <div class="dg" style="height:${24 * HOUR_PX}px">
+        ${hours}
+        <div class="dg-cols" data-slot>${blocks}</div>
+        ${nowMin != null ? `<div class="dg-now" style="top:${nowMin / 60 * HOUR_PX}px"></div>` : ''}
+      </div>
+    </div>
+    <div class="hint center">Touche un créneau vide pour ajouter un événement · glisse ← → pour changer de jour</div>`;
+}
+function afterDayGrid() {
+  const sc = $('dgScroll'); if (!sc) return;
+  if (!gridScrolled) {
+    const { ev } = dayItems(sel);
+    const first = ev.filter(e => !e.allDay).map(e => new Date(e.start)).filter(d => isoDay(d) === sel).sort((a, b) => a - b)[0];
+    const h = sel === todayIso() ? Math.max(0, new Date().getHours() - 1.5) : first ? Math.max(0, first.getHours() - 1) : 7.5;
+    savedScroll = h * HOUR_PX; gridScrolled = true;
+  }
+  sc.scrollTop = savedScroll ?? 0;
+  requestAnimationFrame(() => { sc.scrollTop = savedScroll ?? 0; });
+  sc.onscroll = () => { savedScroll = sc.scrollTop; };
+  // Glisser horizontalement pour changer de jour
+  let x0 = null, y0 = null;
+  sc.ontouchstart = (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; };
+  sc.ontouchend = (e) => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 70 && Math.abs(dy) < 50) { sel = isoDay(addDays(parseDay(sel), dx < 0 ? 1 : -1)); gridScrolled = false; savedScroll = null; rerender(); }
+  };
+}
+let savedScroll = null;
+
 export function onAgendaClick(e) {
   const nav = e.target.closest('[data-ag-nav]');
-  if (nav) { const n = Number(nav.dataset.agNav); const d = parseDay(sel); sel = isoDay(mode === 'week' ? addDays(d, 7 * n) : new Date(d.getFullYear(), d.getMonth() + n, 1)); rerender(); return true; }
-  if (e.target.closest('[data-ag-today]')) { sel = todayIso(); rerender(); window.scrollTo({ top: 0 }); return true; }
-  const m = e.target.closest('[data-ag-mode]'); if (m) { mode = m.dataset.agMode; rerender(); return true; }
+  if (nav) { const n = Number(nav.dataset.agNav); const d = parseDay(sel); savedScroll = null; sel = isoDay(mode === 'day' ? addDays(d, n) : mode === 'week' ? addDays(d, 7 * n) : new Date(d.getFullYear(), d.getMonth() + n, 1)); gridScrolled = false; rerender(); return true; }
+  if (e.target.closest('[data-ag-today]')) { gridScrolled = false; savedScroll = null; sel = todayIso(); rerender(); window.scrollTo({ top: 0 }); return true; }
+  const m = e.target.closest('[data-ag-mode]'); if (m) { mode = m.dataset.agMode; Cal.calSettings().view = mode; save(); gridScrolled = false; rerender(); return true; }
   const day = e.target.closest('[data-ag-day]');
-  if (day) { sel = day.dataset.agDay; if (mode === 'week') { $('day-' + sel)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); document.querySelectorAll('.ws-day').forEach(b => b.classList.toggle('sel', b.dataset.agDay === sel)); } else rerender(); return true; }
+  if (day) { sel = day.dataset.agDay; gridScrolled = false; savedScroll = null; if (mode === 'week') { $('day-' + sel)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); document.querySelectorAll('.ws-day').forEach(b => b.classList.toggle('sel', b.dataset.agDay === sel)); } else rerender(); return true; }
   if (e.target.closest('[data-ag-connect]')) { connect(); return true; }
+  const rt = e.target.closest('[data-ag-routine]'); if (rt) return true;
+  const slot = e.target.closest('[data-slot]');
+  if (slot && !e.target.closest('[data-ev],[data-ag-task]')) {
+    const rect = slot.getBoundingClientRect();
+    const mins = Math.max(0, Math.min(23 * 60 + 30, Math.floor((e.clientY - rect.top) / HOUR_PX * 2) * 30));
+    const st = `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`, en = `${pad(Math.floor((mins + 60) / 60) % 24)}:${pad(mins % 60)}`;
+    openAdd({ allDay: false, startDay: sel, endDay: sel, startTime: st, endTime: en });
+    return true;
+  }
   const ev = e.target.closest('[data-ev]'); if (ev) { const x = events.find(z => z.id === ev.dataset.ev); if (x) openEvent(x); return true; }
   const t = e.target.closest('[data-ag-task]');
   if (t) {

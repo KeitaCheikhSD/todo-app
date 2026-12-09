@@ -248,9 +248,9 @@ main .seg button.on { background: var(--surface-2); box-shadow: none; }
 /* ---------- Agenda ---------- */
 .ag-bar { display: flex; align-items: center; gap: 2px; margin: 2px 0 8px; }
 .ag-bar .icon-btn { font-size: 26px; line-height: 1; color: var(--text); width: 38px; height: 38px; }
-.ag-title { flex: 1; font-weight: 700; font-size: 16px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ag-title { flex: 1; min-width: 0; font-weight: 700; font-size: 15.5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip.sm { padding: 6px 10px; font-size: 13px; margin: 0 4px; }
-.seg.mini { padding: 3px; } .seg.mini button { padding: 6px 8px; font-size: 13px; }
+.seg.mini { padding: 3px; flex: none; } .seg.mini button { padding: 6px 7px; font-size: 13px; }
 .week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 6px 0 8px; }
 .ws-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 5px; border-radius: 12px; }
 .ws-day span { font-size: 11px; color: var(--muted); }
@@ -383,3 +383,32 @@ label.q { display: block; font-size: 14px; margin: 12px 0 6px; } label.q:first-c
 .evv-actions .btn { padding: 12px 6px; font-size: 14px; }
 a.chip { text-decoration: none; color: inherit; }
 .text-btn.danger { color: var(--danger); }
+
+/* ---------- Vue jour (grille horaire) ---------- */
+.dg-top { margin-bottom: 8px; }
+.dg-allday { display: flex; align-items: center; gap: 8px; background: var(--c); color: #fff; border-radius: 10px; padding: 7px 10px; margin-bottom: 5px; font-size: 14px; font-weight: 600; }
+.dg-allday span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-allday small { font-weight: 700; opacity: .85; font-size: 12px; }
+.dg-scroll { height: calc(100vh - 290px); min-height: 320px; overflow-y: auto; border-radius: var(--radius); background: var(--surface); -webkit-overflow-scrolling: touch; }
+.dg { position: relative; margin: 0 6px 0 0; }
+.dg-hour { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--line); }
+.dg-hour span { position: absolute; left: 6px; top: -8px; font-size: 11px; color: var(--muted); background: var(--surface); padding-right: 4px; font-variant-numeric: tabular-nums; }
+.dg-hour:first-child { border-top: none; }
+.dg-cols { position: absolute; left: 50px; right: 0; top: 0; bottom: 0; }
+.dg-ev, .dg-task, .dg-routine { position: absolute; border-radius: 8px; padding: 4px 7px; overflow: hidden; font-size: 13px; line-height: 1.25; }
+.dg-ev { background: var(--c); color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); border-left: 3px solid color-mix(in srgb, var(--c) 60%, #000); }
+.dg-ev b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.dg-ev small { display: block; opacity: .9; font-size: 11.5px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-ev.small { padding: 2px 7px; display: flex; align-items: center; } .dg-ev.small b { white-space: nowrap; font-size: 12px; }
+.dg-ev.past { opacity: .55; }
+.dg-task { background: var(--surface-2); border: 1px solid var(--line); border-left: 3px solid var(--muted); display: flex; align-items: center; gap: 6px; }
+.dg-task.p3 { border-left-color: var(--p3); } .dg-task.p2 { border-left-color: var(--p2); } .dg-task.p1 { border-left-color: var(--p1); }
+.dg-task .check { width: 18px; height: 18px; border-width: 2px; }
+.dg-task .check svg { width: 10px; height: 10px; }
+.dg-task span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-task.done span { text-decoration: line-through; color: var(--muted); }
+.dg-task.done .check { background: var(--accent); border-color: var(--accent); } .dg-task.done .check svg { opacity: 1; }
+.dg-routine { border: 1.5px dashed var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; display: flex; align-items: center; }
+.dg-routine.done { opacity: .45; text-decoration: line-through; }
+.dg-now { position: absolute; left: 44px; right: 0; height: 2px; background: var(--danger); z-index: 2; pointer-events: none; }
+.dg-now::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
