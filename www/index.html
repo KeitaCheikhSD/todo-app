@@ -141,6 +141,14 @@
   </div>
   <div class="field"><label>Heure (facultatif)</label><input class="input" type="time" id="rTime"></div>
   <div class="field" id="rGoalField"><label>Sert l'objectif</label><select class="input" id="rGoal"></select></div>
+  <div class="rt-box">
+    <div class="toggle-row"><div><div>🌙 Proposer dans le rituel du soir</div><div class="hint">Avec un premier pas et un minuteur</div></div><button class="switch" id="rRtOn" aria-label="Dans le rituel"></button></div>
+    <div id="rRtBody" hidden>
+      <div id="rRtTypes"></div>
+      <div class="row mt"><div class="field"><label>Durée</label><select class="input" id="rRtDur"></select></div><div class="field"><label>Heure</label><input class="input" type="time" id="rRtTime"></div></div>
+      <div class="field"><input class="input" id="rRtStep" placeholder="Premier pas (facultatif)"></div>
+    </div>
+  </div>
   <div class="toggle-row">
     <div><div>Rappel</div><div class="hint">Notification à l'heure choisie, sauf si c'est déjà fait</div></div>
     <button class="switch" id="rReminder" aria-label="Rappel"></button>
@@ -191,6 +199,13 @@
     <select class="input" id="gReview">
       <option value="">Aucun</option><option value="weekly">Chaque lundi à 9:00</option><option value="monthly">Le 1er de chaque mois à 9:00</option>
     </select>
+  </div>
+  <div class="rt-box">
+    <div class="toggle-row"><div><div>🌙 Dans mon rituel du soir</div><div class="hint">Proposé quand tu prépares demain, selon ta journée</div></div><button class="switch" id="gRtOn" aria-label="Dans le rituel"></button></div>
+    <div id="gRtBody" hidden>
+      <div id="gRtSlots"></div>
+      <button class="btn ghost wide" id="gRtAdd">＋ Ajouter un créneau</button>
+    </div>
   </div>
   <div class="field">
     <label>Étapes</label>
@@ -264,6 +279,26 @@
     <button class="btn danger" id="deleteEventBtn" hidden>Supprimer</button>
     <button class="btn ghost" data-close>Annuler</button>
     <button class="btn primary" id="saveEventBtn">Ajouter</button>
+  </div>
+</section>
+
+<!-- Proposition perso du rituel -->
+<section class="sheet" id="customSheet" aria-modal="true">
+  <div class="grab"></div>
+  <h2 id="cuSheetTitle">Nouvelle proposition</h2>
+  <div class="field"><input class="input" id="cuTitle" placeholder="Ex. : 📞 Appeler la famille" maxlength="120" autocomplete="off"></div>
+  <div class="field"><input class="input" id="cuStep" placeholder="Premier pas (facultatif)" maxlength="160" autocomplete="off"></div>
+  <div class="field"><label>Quels jours</label><div id="cuTypes"></div></div>
+  <div class="field"><label>Un jour précis ?</label>
+    <select class="input" id="cuDay"><option value="">N'importe lequel</option><option value="1">Lundi</option><option value="2">Mardi</option><option value="3">Mercredi</option><option value="4">Jeudi</option><option value="5">Vendredi</option><option value="6">Samedi</option><option value="0">Dimanche</option></select></div>
+  <div class="row"><div class="field"><label>Durée</label><select class="input" id="cuDur"></select></div><div class="field"><label>Quand</label><select class="input" id="cuMoment"></select></div></div>
+  <div class="field" id="cuTimeField" hidden><label>Heure</label><input class="input" type="time" id="cuTime"></div>
+  <div class="field"><label>Fréquence</label><select class="input" id="cuFreq"></select></div>
+  <div class="toggle-row"><div>Active</div><button class="switch on" id="cuOn"></button></div>
+  <div class="actions">
+    <button class="btn danger" id="cuDelete" hidden>Supprimer</button>
+    <button class="btn ghost" data-close>Annuler</button>
+    <button class="btn primary" id="cuSave">Enregistrer</button>
   </div>
 </section>
 

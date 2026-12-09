@@ -4,6 +4,7 @@ import { state, save, uid, HORIZONS, dayLabel, relativeDays, todayIso, goalProgr
 import { $, esc, icon, toast, openSheet, closeSheets, segment, vibrate, autosize } from './ui.js';
 import { toTrash, restore } from './trash.js';
 import { freqLabel } from './routines.js';
+import { typeChips, durOptions, momentOptions, freqOptions } from './ritual.js';
 
 let horizon = 'short', mode = 'list', zoom = 1, rerender = () => {}, openTaskFn = () => {}, openRoutineFn = () => {};
 const HZ_RANK = { long: 0, mid: 1, short: 2 };
@@ -166,7 +167,21 @@ export function onGoalsClick(e) {
 }
 
 // ---------- Feuille d'édition ----------
-let editing = null, f = {}, steps = [], setHz, metricOn = false, history = [];
+let editing = null, f = {}, steps = [], setHz, metricOn = false, history = [], rtOn = false, slots = [];
+// Créneaux du rituel du soir pour cet objectif
+function renderSlots() {
+  $('gRtOn').classList.toggle('on', rtOn);
+  $('gRtBody').hidden = !rtOn;
+  $('gRtSlots').innerHTML = slots.map((sl, i) => `
+    <div class="slot" data-slot-i="${i}">
+      <div class="slot-head"><b>Créneau ${i + 1}</b><button class="icon-btn sm" data-sl-del="${i}" aria-label="Retirer">${icon.x}</button></div>
+      ${typeChips(sl.types, `data-sl-type="${i}" data-k`)}
+      <div class="row mt"><div><label>Durée</label><select class="input" data-sl-dur="${i}">${durOptions(sl.minutes)}</select></div><div><label>Quand</label><select class="input" data-sl-moment="${i}">${momentOptions(sl.moment)}</select></div></div>
+      ${sl.moment === 'time' ? `<div class="mt"><label>Heure</label><input class="input" type="time" data-sl-time="${i}" value="${sl.time || '19:00'}"></div>` : ''}
+      <div class="mt"><label>Fréquence</label><select class="input" data-sl-freq="${i}">${freqOptions(sl.freq)}</select></div>
+      <input class="input mt" data-sl-label="${i}" placeholder="Titre de la proposition (facultatif)" value="${esc(sl.label || '')}">
+    </div>`).join('') || '<div class="hint">Ajoute un créneau : quels jours, combien de temps, à quel moment.</div>';
+}
 export function initGoals(render, openTask, openRoutine) {
   rerender = render; openTaskFn = openTask; openRoutineFn = openRoutine || (() => {});
   setHz = segment($('gHorizon'), 'short', (v) => { f.horizon = v; fillParents(); });
@@ -210,6 +225,24 @@ export function initGoals(render, openTask, openRoutine) {
     renderHistory(); toast('Valeur enregistrée');
   };
   autosize($('gDesc'));
+  $('gRtOn').onclick = () => { rtOn = !rtOn; if (rtOn && !slots.length) slots.push({ types: ['eni', 'weekend'], minutes: 30, moment: 'evening', time: '19:30', freq: 'each' }); renderSlots(); };
+  $('gRtAdd').onclick = () => { slots.push({ types: ['weekend'], minutes: 30, moment: 'morning', time: '10:00', freq: 'w1' }); renderSlots(); };
+  const box = $('gRtSlots');
+  box.onclick = (e) => {
+    const d = e.target.closest('[data-sl-del]'); if (d) { slots.splice(+d.dataset.slDel, 1); renderSlots(); return; }
+    const t = e.target.closest('[data-sl-type]');
+    if (t) { const sl = slots[+t.dataset.slType], k = t.getAttribute('data-k'); sl.types = sl.types.includes(k) ? sl.types.filter(x => x !== k) : [...sl.types, k]; renderSlots(); }
+  };
+  box.onchange = (e) => {
+    const el = e.target, i = +(el.dataset.slDur ?? el.dataset.slMoment ?? el.dataset.slTime ?? el.dataset.slFreq ?? el.dataset.slLabel);
+    if (isNaN(i)) return;
+    const sl = slots[i];
+    if ('slDur' in el.dataset) sl.minutes = Number(el.value);
+    if ('slMoment' in el.dataset) { sl.moment = el.value; renderSlots(); }
+    if ('slTime' in el.dataset) sl.time = el.value;
+    if ('slFreq' in el.dataset) sl.freq = el.value;
+    if ('slLabel' in el.dataset) sl.label = el.value.trim();
+  };
 }
 function syncMetric() {
   $('gMetricToggle').classList.toggle('on', metricOn);
@@ -263,6 +296,7 @@ export function openGoal(g, preset = {}) {
   $('gUnit').value = m?.unit || ''; $('gStart').value = m?.start ?? ''; $('gTarget').value = m?.target ?? ''; $('gCurrent').value = m?.current ?? ''; $('gMetricNew').value = '';
   syncMetric(); renderHistory();
   steps = (g?.steps || []).map(s => ({ ...s })); renderSteps(); $('gStepAdd').value = '';
+  rtOn = !!g?.ritual?.on; slots = (g?.ritual?.slots || []).map(x => ({ ...x, types: [...x.types] })); renderSlots();
   const linked = g ? state.tasks.filter(t => t.goalId === g.id) : [];
   const routines = g ? state.routines.filter(r => r.goalId === g.id) : [];
   $('gLinked').innerHTML = routines.map(r => { const rate = routineRate(r); return `<button class="linked" data-linked-routine="${r.id}"><span class="mini-ico">↻</span>${esc(r.title)}<small>${esc(freqLabel(r))}${rate.pct != null ? ' · ' + rate.pct + ' %' : ''}</small></button>`; }).join('')
@@ -298,6 +332,7 @@ function saveGoal(keepOpen) {
     review: $('gReview').value || null,
     steps: steps.filter(s => s.title.trim()),
     metric,
+    ritual: { on: rtOn && slots.some(x => x.types.length), slots: slots.filter(x => x.types.length) },
   };
   if (editing) Object.assign(editing, data);
   else { editing = { id: uid(), createdAt: Date.now(), done: false, ...data }; state.goals.push(editing); }

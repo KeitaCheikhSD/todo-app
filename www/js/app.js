@@ -130,7 +130,7 @@ function renderSettings(main) {
     <div class="card">
       <div class="toggle-row"><div><div>🌙 Rituel « Préparer demain »</div><div class="hint">Notification chaque soir</div></div><button class="switch ${Rt.ritualSettings().on ? 'on' : ''}" id="rtOn"></button></div>
       <div class="field" id="rtWhen" ${Rt.ritualSettings().on ? '' : 'hidden'}><label>Heure</label><input class="input" type="time" id="rtTime" value="${Rt.ritualSettings().time}"></div>
-      <div class="field"><label>Propositions</label>${Rt.ritualSettings().templates.map((t, i) => `<div class="cal-row"><div class="cal-name">${esc(t.title)}<small>${t.types.map(k => Rt.TYPES[k].emoji).join(' ')} · ${t.minutes} min${/^\d/.test(t.time) ? ' · ' + t.time : ''}</small></div><button class="switch ${t.on ? 'on' : ''}" data-rt-tpl="${i}"></button></div>`).join('')}</div>
+      <div class="hint">Ce qui alimente le rituel se règle dans chaque objectif, chaque routine, ou dans Préparer demain → ⚙️ Mon rituel.</div>
       <div class="toggle-row"><div><div>Notification au début de chaque bloc</div><div class="hint">Avec les boutons ▶ Focus et ✓ Fait</div></div><button class="switch ${P.plannerSettings().notifyBlocks ? 'on' : ''}" id="pNotif"></button></div>
     </div>
     <div class="card">
@@ -174,7 +174,6 @@ function renderSettings(main) {
   const rts = Rt.ritualSettings();
   switchCtl($('rtOn'), rts.on, (v) => { rts.on = v; $('rtWhen').hidden = !v; save(); });
   $('rtTime').onchange = () => { rts.time = $('rtTime').value || '22:00'; save(); };
-  main.querySelectorAll('[data-rt-tpl]').forEach(b => { b.onclick = () => { const t = rts.templates[+b.dataset.rtTpl]; t.on = !t.on; b.classList.toggle('on', t.on); save(); }; });
   switchCtl($('pNotif'), P.plannerSettings().notifyBlocks, (v) => { P.plannerSettings().notifyBlocks = v; save(); });
   const rv = Rv.reviewSettings();
   switchCtl($('sReview'), rv.on, (v) => { rv.on = v; $('sReviewWhen').hidden = !v; save(); });
@@ -220,7 +219,7 @@ function init() {
   C.initCoach(render);
   Rv.initReview(render, go);
   F.initFocus(render);
-  Rt.initRitual(render, (t, min) => { F.startFocus(t.id, min); F.runNow(); go('focus'); }, go);
+  Rt.initRitual(render, (t, min) => { F.startFocus(t.id, min); F.runNow(); go('focus'); }, go, (g) => G.openGoal(g), (r) => R.openRoutine(r));
   L.initLock();
   A.initAgenda(render, (t) => T.openTask(t), (t) => { t.done = !t.done; t.doneAt = t.done ? Date.now() : null; save(); }, (t, min) => { F.startFocus(t.id, min); F.runNow(); go('focus'); });
   T.attachGestures($('main'));

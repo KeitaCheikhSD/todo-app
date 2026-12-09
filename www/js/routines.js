@@ -3,6 +3,7 @@ import { state, save, uid, periodKey, routineIsCurrent, routineDone, routineStre
 import { $, esc, icon, toast, openSheet, closeSheets, segment, switchCtl, vibrate } from './ui.js';
 import { HORIZONS } from './store.js';
 import { toTrash, restore } from './trash.js';
+import { typeChips, durOptions } from './ritual.js';
 
 const DAY_NAMES = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const DAY_FULL = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -85,7 +86,16 @@ export function onRoutineClick(e) {
 }
 
 // ---------- Feuille d'édition ----------
-let editing = null, f = {}, setFreq;
+let editing = null, f = {}, setFreq, rt = null;
+function renderRt() {
+  $('rRtOn').classList.toggle('on', !!rt?.on);
+  $('rRtBody').hidden = !rt?.on;
+  if (!rt) return;
+  $('rRtTypes').innerHTML = typeChips(rt.types, 'data-rrt');
+  $('rRtDur').innerHTML = durOptions(rt.minutes || 15);
+  $('rRtTime').value = rt.time || $('rTime').value || '21:00';
+  $('rRtStep').value = rt.step || '';
+}
 export function initRoutines(render) {
   rerender = render;
   setFreq = segment($('rFreq'), 'daily', (v) => { f.freq = v; syncFreq(); });
@@ -103,6 +113,8 @@ export function initRoutines(render) {
   };
   switchCtl($('rReminder'), false, (v) => { f.reminder = v; if (v && !$('rTime').value) $('rTime').value = '08:00'; });
   $('saveRoutineBtn').onclick = saveRoutine;
+  $('rRtOn').onclick = () => { rt ||= { on: false, types: ['work', 'eni', 'weekend', 'free'], minutes: 15, time: $('rTime').value || '21:00' }; rt.on = !rt.on; renderRt(); };
+  $('rRtTypes').onclick = (e) => { const b = e.target.closest('[data-rrt]'); if (!b || !rt) return; const k = b.dataset.rrt; rt.types = rt.types.includes(k) ? rt.types.filter(x => x !== k) : [...rt.types, k]; renderRt(); };
   $('rTitle').addEventListener('keydown', e => { if (e.key === 'Enter') saveRoutine(); });
   $('deleteRoutineBtn').onclick = () => {
     if (!editing) return;
@@ -135,6 +147,7 @@ export function openRoutine(r, preset = {}) {
   $('rGoalField').hidden = !goals.length;
   $('rGoal').innerHTML = '<option value="">Aucun</option>' + HORIZONS.map(h => { const gs = goals.filter(g => g.horizon === h.id); return gs.length ? `<optgroup label="${h.name}">${gs.map(g => `<option value="${g.id}">${esc(g.title)}</option>`).join('')}</optgroup>` : ''; }).join('');
   $('rGoal').value = r?.goalId || preset.goalId || '';
+  rt = r?.ritual ? { ...r.ritual, types: [...(r.ritual.types || [])] } : null; renderRt();
   $('deleteRoutineBtn').hidden = !r;
   openSheet('routineSheet');
   if (!r) setTimeout(() => $('rTitle').focus(), 250);
@@ -148,7 +161,9 @@ function saveRoutine() {
     monthDay: Math.min(31, Math.max(1, Number($('rMonthDay').value) || 1)),
     time: $('rTime').value || null, reminder: f.reminder && !!$('rTime').value,
     goalId: $('rGoal').value || null,
+    ritual: rt ? { ...rt, minutes: Number($('rRtDur').value) || rt.minutes || 15, time: $('rRtTime').value || rt.time, step: $('rRtStep').value.trim() } : undefined,
   };
+  if (data.ritual === undefined) delete data.ritual;
   if (editing) Object.assign(editing, data);
   else state.routines.push({ id: uid(), createdAt: Date.now(), log: {}, ...data });
   save(); closeSheets(); rerender();
