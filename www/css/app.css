@@ -412,3 +412,26 @@ a.chip { text-decoration: none; color: inherit; }
 .dg-routine.done { opacity: .45; text-decoration: line-through; }
 .dg-now { position: absolute; left: 44px; right: 0; height: 2px; background: var(--danger); z-index: 2; pointer-events: none; }
 .dg-now::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
+
+/* ---------- Vue mois (barres) ---------- */
+.month2 { background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+.month2 .m-head { padding: 6px 0 4px; border-bottom: 1px solid var(--line); }
+.m-week { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); height: 96px; border-bottom: 1px solid var(--line); }
+.m-week:last-child { border-bottom: none; }
+.m-cell { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 2px; border-right: 1px solid var(--line); height: 100%; border-radius: 0; }
+.m-cell:last-child { border-right: none; }
+.m-cell b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; font-weight: 500; }
+.m-cell.we { background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
+.m-cell.out b { opacity: .35; }
+.m-cell.today b { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.m-cell.sel { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.m-bar, .m-chip, .m-more { position: absolute; height: 15px; line-height: 15px; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.m-bar { background: var(--c); color: #fff; border-radius: 4px; padding: 0 4px; font-weight: 600; }
+.m-bar.cont0 { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -2px; }
+.m-bar.cont1 { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.m-chip { width: calc(100% / 7 - 4px); display: flex; align-items: center; gap: 3px; color: var(--text); padding: 0 1px; }
+.m-chip i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+.m-chip.k-task i { border-radius: 2px; background: none; border: 1.5px solid var(--c); width: 7px; height: 7px; box-sizing: border-box; }
+.m-chip.k-task { color: var(--muted); }
+.m-more { width: calc(100% / 7 - 4px); color: var(--muted); font-weight: 700; padding-left: 3px; }
+.m-chip span { overflow: hidden; text-overflow: ellipsis; }

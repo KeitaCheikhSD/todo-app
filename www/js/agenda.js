@@ -132,12 +132,7 @@ export function renderAgenda(main) {
     }).join('')}</div>`;
     html += [0, 1, 2, 3, 4, 5, 6].map(i => dayBlock(isoDay(addDays(parseDay(a), i)))).join('');
   } else {
-    const month = d.getMonth();
-    html += `<div class="month"><div class="m-head">${WD.map(w => `<span>${w}</span>`).join('')}</div><div class="m-grid">${Array.from({ length: 42 }, (_, i) => {
-      const day = addDays(parseDay(a), i), iso = isoDay(day), it = dayItems(iso);
-      const dots = [...new Set(it.ev.map(e => e.color))].slice(0, 3).map(c => `<i style="background:${c}"></i>`).join('') + (it.tasks.filter(t => !t.done).length ? '<i class="t"></i>' : '');
-      return `<button class="m-day ${day.getMonth() !== month ? 'out' : ''} ${iso === sel ? 'sel' : ''} ${iso === todayIso() ? 'today' : ''}" data-ag-day="${iso}"><b>${day.getDate()}</b><em>${dots}</em></button>`;
-    }).join('')}</div></div>`;
+    html += monthGrid(a, d.getMonth());
     html += `<div class="section-title">${fmtDay(sel)}</div>` + dayBlock(sel, false);
   }
   main.innerHTML = html;
@@ -147,6 +142,56 @@ export function renderAgenda(main) {
   return enabled ? (loading ? 'Chargement…' : 'Google Agenda · tâches · routines') : 'Tâches et routines';
 }
 let scrollPending = false;
+
+// ---------- Vue mois : barres continues et titres dans les cases ----------
+const LANES = 4;
+function monthGrid(a, month) {
+  const start = parseDay(a);
+  let html = `<div class="month2"><div class="m-head">${WD.map(w => `<span>${w}</span>`).join('')}</div>`;
+  for (let w = 0; w < 6; w++) {
+    const days = Array.from({ length: 7 }, (_, i) => isoDay(addDays(start, w * 7 + i)));
+    const [w0, w6] = [days[0], days[6]];
+    // Barres : événements toute la journée ou sur plusieurs jours
+    const multi = events.filter(e => (e.allDay || e.startDay !== e.endDay) && e.startDay <= w6 && e.endDay >= w0)
+      .map(e => ({ e, c0: Math.max(0, days.indexOf(e.startDay < w0 ? w0 : e.startDay)), c1: days.indexOf(e.endDay > w6 ? w6 : e.endDay), cont0: e.startDay < w0, cont1: e.endDay > w6 }))
+      .sort((x, y) => (y.c1 - y.c0) - (x.c1 - x.c0) || x.c0 - y.c0);
+    const occ = Array.from({ length: 7 }, () => []);
+    const bars = [];
+    for (const m of multi) {
+      let lane = 0;
+      while (occ.slice(m.c0, m.c1 + 1).some(o => o[lane])) lane++;
+      for (let c = m.c0; c <= m.c1; c++) occ[c][lane] = true;
+      if (lane < LANES - 1) bars.push({ ...m, lane });
+      else for (let c = m.c0; c <= m.c1; c++) occ[c].hidden = (occ[c].hidden || 0) + 1;
+    }
+    // Pastilles : événements ponctuels puis tâches, dans les lignes libres de chaque jour
+    const chips = [];
+    days.forEach((iso, c) => {
+      const singles = events.filter(e => !e.allDay && e.startDay === iso && e.endDay === iso).sort((x, y) => x.start - y.start)
+        .map(e => ({ kind: 'ev', color: e.color, label: `${hm(e.start).replace(':00', 'h').replace(':', 'h')} ${e.title}` }));
+      const tks = state.tasks.filter(t => !t.done && t.due === iso).sort((x, y) => y.priority - x.priority)
+        .map(t => ({ kind: 'task', color: ['var(--muted)', 'var(--p1)', 'var(--p2)', 'var(--p3)'][t.priority], label: t.title }));
+      const items = [...singles, ...tks];
+      let hidden = occ[c].hidden || 0, lane = 0;
+      for (let k = 0; k < items.length; k++) {
+        while (occ[c][lane]) lane++;
+        const remaining = items.length - k;
+        if (lane >= LANES || (lane === LANES - 1 && remaining > 1)) { hidden += remaining; break; }
+        occ[c][lane] = true; chips.push({ ...items[k], c, lane });
+      }
+      if (hidden) chips.push({ kind: 'more', c, lane: LANES - 1, label: `+${hidden}` });
+    });
+    html += `<div class="m-week">
+      ${days.map(iso => { const dd = parseDay(iso);
+        return `<button class="m-cell ${dd.getMonth() !== month ? 'out' : ''} ${iso === sel ? 'sel' : ''} ${iso === todayIso() ? 'today' : ''} ${dd.getDay() === 0 || dd.getDay() === 6 ? 'we' : ''}" data-ag-day="${iso}"><b>${dd.getDate()}</b></button>`; }).join('')}
+      ${bars.map(m => `<div class="m-bar ${m.cont0 ? 'cont0' : ''} ${m.cont1 ? 'cont1' : ''}" style="--c:${m.e.color};left:calc(${m.c0} * 100% / 7 + 2px);width:calc(${m.c1 - m.c0 + 1} * 100% / 7 - 4px);top:${22 + m.lane * 17}px">${esc(m.e.title.replace(/^🎓 ENI · /, '🎓 '))}</div>`).join('')}
+      ${chips.map(ch => ch.kind === 'more'
+        ? `<div class="m-more" style="left:calc(${ch.c} * 100% / 7 + 2px);top:${22 + ch.lane * 17}px">${ch.label}</div>`
+        : `<div class="m-chip k-${ch.kind}" style="--c:${ch.color};left:calc(${ch.c} * 100% / 7 + 2px);top:${22 + ch.lane * 17}px"><i></i><span>${esc(ch.label)}</span></div>`).join('')}
+    </div>`;
+  }
+  return html + '</div>';
+}
 
 // ---------- Vue jour : grille horaire ----------
 const HOUR_PX = 56;
