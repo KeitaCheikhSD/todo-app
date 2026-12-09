@@ -9,6 +9,7 @@ To-do list Android personnelle. Les données restent sur le téléphone.
 - **Rappel quotidien**, boutons « Fait » / « Dans 1 h » dans les notifications
 - **Widget** d'écran d'accueil (tâches et routines du jour)
 - **Sauvegarde** : export / import JSON dans Réglages
+- **Coach Claude** : prépare une demande (analyse, plan, question) pour l'appli Claude via le partage Android, puis importe le plan proposé (aucune clé API)
 
 ## Installer
 1. Ouvre la page **Releases** du repo depuis ton téléphone.

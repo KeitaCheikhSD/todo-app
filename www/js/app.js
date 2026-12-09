@@ -5,6 +5,7 @@ import * as T from './tasks.js';
 import * as R from './routines.js';
 import * as G from './goals.js';
 import * as N from './notes.js';
+import * as C from './coach.js';
 import { scheduleSync, syncNow, initNotifications, exportBackup, parseBackup, isNative } from './native.js';
 
 let page = 'tasks'; // tasks | routines | goals | notes | settings
@@ -13,6 +14,7 @@ const PAGES = {
   routines: { title: 'Routines' },
   goals: { title: 'Vision' },
   notes: { title: 'Notes' },
+  coach: { title: 'Coach Claude' },
   settings: { title: 'Réglages' },
 };
 
@@ -22,7 +24,7 @@ function render() {
   let sub = '';
   $('chips').hidden = page !== 'tasks';
   $('listMenuBtn').hidden = true;
-  $('fab').hidden = page === 'settings';
+  $('fab').hidden = page === 'settings' || page === 'coach';
   document.body.dataset.page = page;
   if (page === 'tasks') {
     $('chips').innerHTML = T.renderChips();
@@ -35,6 +37,7 @@ function render() {
     if (page === 'routines') sub = R.renderRoutines(main);
     if (page === 'goals') sub = G.renderGoals(main);
     if (page === 'notes') sub = N.renderNotes(main);
+    if (page === 'coach') sub = C.renderCoach(main);
     if (page === 'settings') sub = renderSettings(main);
   }
   $('viewSub').textContent = sub;
@@ -54,7 +57,7 @@ function renderDrawer() {
   const item = (id, emoji, label, count) => `<button class="d-item ${page === id ? 'on' : ''}" data-go="${id}"><span class="d-emoji">${emoji}</span>${label}${count ? `<span class="d-count">${count}</span>` : ''}</button>`;
   $('drawerNav').innerHTML =
     item('tasks', '✅', 'Tâches', open) + item('routines', '🔁', 'Routines', rLeft) +
-    item('goals', '🎯', 'Vision', goals) + item('notes', '📝', 'Notes', state.notes.length);
+    item('goals', '🎯', 'Vision', goals) + item('notes', '📝', 'Notes', state.notes.length) + item('coach', '✨', 'Coach Claude');
   R.renderDrawerRoutines($('drawerRoutines'));
   $('drawerRoutinesTitle').textContent = rToday.length ? `Routines du jour · ${rToday.length - rLeft}/${rToday.length}` : 'Routines du jour';
   $('drawerSettings').classList.toggle('on', page === 'settings');
@@ -137,6 +140,7 @@ function onMainClick(e) {
   if (page === 'routines') return R.onRoutineClick(e);
   if (page === 'goals') return G.onGoalsClick(e);
   if (page === 'notes') return N.onNotesClick(e);
+  if (page === 'coach') return C.onCoachClick(e);
 }
 
 function init() {
@@ -144,6 +148,7 @@ function init() {
   R.initRoutines(render);
   G.initGoals(render, (t, preset) => T.openTask(t, preset));
   N.initNotes(render);
+  C.initCoach(render);
   T.attachGestures($('main'));
 
   $('main').addEventListener('click', onMainClick);
@@ -209,7 +214,7 @@ function init() {
   onSave(scheduleSync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
   // Rafraîchit à minuit / toutes les minutes (retards, routines du jour)
-  setInterval(() => { if (!document.hidden && !anySheetOpen()) render(); }, 60000);
+  setInterval(() => { if (!document.hidden && !anySheetOpen() && page !== 'coach') render(); }, 60000);
 
   render();
   syncNow();

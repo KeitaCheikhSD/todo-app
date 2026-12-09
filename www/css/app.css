@@ -231,3 +231,16 @@ main .seg button.on { background: var(--surface-2); box-shadow: none; }
 .toast span { overflow: hidden; text-overflow: ellipsis; }
 .toast button { color: #8fd3bf; font-weight: 700; }
 @media (prefers-color-scheme: dark) { .toast button { color: var(--accent-ink); } }
+
+/* ---------- Coach ---------- */
+.step-label { font-weight: 700; margin-bottom: 10px; }
+.mt { margin-top: 10px; }
+.hint.warn { color: var(--p2); }
+.center { text-align: center; }
+.text-btn.small { font-size: 13.5px; font-weight: 600; padding: 10px; }
+.plan-row { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border-radius: var(--radius); padding: 12px; margin-bottom: 8px; opacity: .55; transition: opacity .15s; }
+.plan-row.on { opacity: 1; }
+.plan-row .mini-check { margin-top: 1px; }
+.plan-row.on .mini-check { background: var(--accent); border-color: var(--accent); }
+.btn:disabled { opacity: .45; }
+#cPaste { max-height: 170px; overflow-y: auto !important; }
