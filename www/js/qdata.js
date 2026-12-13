@@ -16,6 +16,7 @@ export const qs = () => {
   q.mem ||= {};            // { [sourate]: { status, learned, since, last, interval, ease, history:[{d,q}] } }
   q.hard ||= {};           // { 'S:A': true } versets difficiles
   q.prefs ||= { loop: 3, showFr: true, size: 26, mask: false };
+  q.prefs.showTr ??= true;
   return q;
 };
 
@@ -25,6 +26,10 @@ export async function loadMeta() { if (!META) META = await (await fetch('quran/m
 export async function loadArabic() { if (!AR) AR = await (await fetch('quran/ar.json')).json(); return AR; }
 export const meta = () => META;
 export const arabicLoaded = () => !!AR;
+// Phonétique (Tanzil.net, via quran-json) chargée à la demande
+let TR = null;
+export async function loadTranslit() { if (!TR) TR = await (await fetch('quran/translit.json')).json(); return TR; }
+export const translit = (s, a) => TR?.[s - 1]?.[a - 1] || '';
 export const surah = (n) => META.surahs[n - 1];
 export const globalId = (s, a) => META.surahs[s - 1].start + a - 1;          // 1..6236
 export const pageOf = (s, a) => META.pages[globalId(s, a) - 1];

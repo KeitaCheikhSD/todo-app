@@ -77,6 +77,7 @@ export async function renderCoran(main) {
     main.innerHTML = '<div class="empty">Chargement du Coran…</div>';
     await Promise.all([Q.loadMeta(), Q.loadArabic()]); rerender(); return 'Coran';
   }
+  if (Q.qs().prefs.showTr) await Q.loadTranslit().catch(() => {});
   const q = Q.qs();
   if (!q.setup) return renderSetup(main);
   if (session) return renderSession(main);
@@ -100,6 +101,7 @@ function verseHtml(s, a, fr, { mask = false } = {}) {
   const t = fr?.find(x => x.a === a);
   return `<div class="qv ${hard ? 'hard' : ''}" data-v="${s}:${a}">
     <div class="qv-ar ${mask ? 'masked' : ''}" style="font-size:${Q.qs().prefs.size}px">${esc(Q.arabic(s, a))} <span class="qv-num">﴿${AR_DIGITS(a)}﴾</span></div>
+    ${Q.qs().prefs.showTr && Q.translit(s, a) && !mask ? `<div class="qv-tr">${esc(Q.translit(s, a))}</div>` : ''}
     ${Q.qs().prefs.showFr && t ? `<div class="qv-fr">${esc(t.t)}</div>${t.f ? `<details class="qv-notes"><summary>Notes</summary>${esc(t.f).replace(/\n/g, '<br>')}</details>` : ''}` : ''}
     <div class="qv-tools"><span class="qv-ref">${s}:${a}</span><button data-q-play="${s}:${a}" aria-label="Écouter">▶</button><button data-q-hard="${s}:${a}" class="${hard ? 'on' : ''}" aria-label="Verset difficile">⚑</button></div>
   </div>`;
@@ -126,7 +128,7 @@ async function renderRead() {
     </div>
     <div class="q-go"><select class="input" id="qGoSurah"><option value="">Aller à une sourate…</option>${Q.meta().surahs.map(s => `<option value="${s.n}">${s.n}. ${esc(s.tr)}</option>`).join('')}</select>
       <input class="input" id="qGoPage" type="number" min="1" max="604" placeholder="Page" inputmode="numeric">
-      <button class="chip sm ${q.prefs.showFr ? 'active' : ''}" data-q-fr>FR</button></div>
+      <button class="chip sm ${q.prefs.showTr ? 'active' : ''}" data-q-tr>Phon.</button><button class="chip sm ${q.prefs.showFr ? 'active' : ''}" data-q-fr>FR</button></div>
     ${frMissing ? frBanner() : ''}
     <button class="btn ghost wide q-listen" data-q-listen>▶ Écouter à partir de cette page</button>`;
   for (const [s, a] of verses) { if (a === 1) html += surahHeader(s); html += verseHtml(s, a, frs[s]); }
@@ -196,6 +198,7 @@ async function renderStats() {
       <p>Texte arabe : texte uthmani de QuranEnc.com (Complexe du Roi Fahd), via le paquet quran-json (CC BY 4.0). Texte non modifié.</p>
       <p>Traduction : Muhammad Hamidullah, publiée par <a href="https://quranenc.com/fr/browse/french_hameedullah" target="_blank" rel="noopener">QuranEnc.com</a>${info?.version ? `, version ${esc(info.version)}` : ''}. ${frN === 114 ? 'Téléchargée.' : `${frN}/114 sourates téléchargées.`}</p>
       <p>Récitation : Mahmoud Khalil Al-Husary (Islamic Network, EveryAyah).</p>
+      <p>Phonétique : Tanzil.net (translittération anglaise), via quran-json.</p>
       <p>Police : Amiri Quran (SIL Open Font License 1.1). Pagination : Mushaf de Médine, 604 pages (quran-meta).</p>
       <div class="actions"><button class="btn ghost" data-q-frcheck>Vérifier la traduction</button>${frN < 114 ? '<button class="btn primary" data-q-dlfr>Télécharger</button>' : ''}</div></div>`;
 }
@@ -239,6 +242,7 @@ async function renderSession(main) {
     </div>
     <div class="qs-ctrl">
       <button class="btn ghost ${session.mask ? 'on' : ''}" data-qs-mask>${session.mask ? '👁 Afficher' : '🙈 Masquer'}</button>
+      <button class="btn ghost ${q.prefs.showTr ? 'on' : ''}" data-q-tr>Phon.</button>
       <button class="btn ghost" data-qs-loopm>${q.prefs.loop}× ⟳</button>
       ${learn ? '<button class="btn primary" data-qs-ok>✓ Je le connais</button>' : '<button class="btn ghost" data-qs-flag>⚑</button>'}
     </div>`}
@@ -324,6 +328,7 @@ export function onCoranClick(e) {
   if (e.target.closest('[data-qp-stop]')) { stopAudio(); return true; }
   // Lire
   const pg = e.target.closest('[data-q-page]'); if (pg) { viewPage = Math.max(1, Math.min(604, viewPage + Number(pg.dataset.qPage))); rerender(); window.scrollTo({ top: 0 }); return true; }
+  if (e.target.closest('[data-q-tr]')) { q.prefs.showTr = !q.prefs.showTr; save(); rerender(); return true; }
   if (e.target.closest('[data-q-fr]')) { q.prefs.showFr = !q.prefs.showFr; save(); rerender(); return true; }
   if (e.target.closest('[data-q-dlfr]')) { startFrDownload(); return true; }
   if (e.target.closest('[data-q-listen]')) { const [s, a] = Q.versesOfPage(viewPage)[0]; playList(fromVerse(s, a)); return true; }
