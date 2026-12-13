@@ -13,6 +13,7 @@ import * as F from './focus.js';
 import * as L from './lock.js';
 import * as P from './planner.js';
 import * as Rt from './ritual.js';
+import * as Qc from './coran.js';
 import { scheduleSync, syncNow, initNotifications, exportBackup, parseBackup, isNative } from './native.js';
 
 let page = 'tasks'; // tasks | routines | goals | notes | settings
@@ -26,6 +27,7 @@ const PAGES = {
   review: { title: 'Bilan de la semaine' },
   focus: { title: 'Focus' },
   tomorrow: { title: 'Préparer demain' },
+  coran: { title: 'Coran' },
   settings: { title: 'Réglages' },
   trash: { title: 'Corbeille' },
 };
@@ -36,7 +38,7 @@ function render() {
   let sub = '';
   $('chips').hidden = page !== 'tasks';
   $('listMenuBtn').hidden = true;
-  $('fab').hidden = ['settings', 'coach', 'trash', 'review', 'focus', 'tomorrow'].includes(page);
+  $('fab').hidden = ['settings', 'coach', 'trash', 'review', 'focus', 'tomorrow', 'coran'].includes(page);
   document.body.dataset.page = page;
   if (page === 'tasks') {
     $('chips').innerHTML = T.renderChips();
@@ -58,6 +60,7 @@ function render() {
     if (page === 'tomorrow') sub = Rt.renderRitual(main);
     if (page === 'settings') sub = renderSettings(main);
     if (page === 'trash') sub = Tr.renderTrash(main);
+    if (page === 'coran') Qc.renderCoran(main).then(x => { if (page === 'coran') $('viewSub').textContent = x || ''; });
   }
   $('viewSub').textContent = sub;
   renderDrawer();
@@ -65,6 +68,8 @@ function render() {
 
 function go(p) {
   if (p === 'coach-plan') { C.openPlanImport(); p = 'coach'; }
+  if (page === 'coran' && p !== 'coran') Qc.stopAudio();
+  if (p === 'coran-read') { Qc.openReading(); p = 'coran'; }
   page = p; closeDrawer(); render(); window.scrollTo({ top: 0 });
 }
 
@@ -77,7 +82,7 @@ function renderDrawer() {
   const item = (id, emoji, label, count) => `<button class="d-item ${page === id ? 'on' : ''}" data-go="${id}"><span class="d-emoji">${emoji}</span>${label}${count ? `<span class="d-count">${count}</span>` : ''}</button>`;
   $('drawerNav').innerHTML =
     item('tasks', '✅', 'Tâches', open) + item('agenda', '📅', 'Agenda') + item('tomorrow', '🌙', 'Préparer demain', Rt.ritualDoneFor(Rt.targetDay()) ? '✓' : '') + item('routines', '🔁', 'Routines', rLeft) +
-    item('goals', '🎯', 'Vision', goals) + item('notes', '📝', 'Notes', state.notes.length) + item('coach', '✨', 'Coach Claude') + item('review', '🗓️', 'Bilan de la semaine') + item('focus', '⏱️', 'Focus', F.drawerBadge());
+    item('goals', '🎯', 'Vision', goals) + item('coran', '📖', 'Coran') + item('notes', '📝', 'Notes', state.notes.length) + item('coach', '✨', 'Coach Claude') + item('review', '🗓️', 'Bilan de la semaine') + item('focus', '⏱️', 'Focus', F.drawerBadge());
   R.renderDrawerRoutines($('drawerRoutines'));
   $('drawerRoutinesTitle').textContent = rToday.length ? `Routines du jour · ${rToday.length - rLeft}/${rToday.length}` : 'Routines du jour';
   $('drawerSettings').classList.toggle('on', page === 'settings');
@@ -198,6 +203,8 @@ function renderSettings(main) {
 // ---------- Événements ----------
 function onMainClick(e) {
   if (e.target.closest('[data-go-ritual]')) return go('tomorrow');
+  if (e.target.closest('[data-go-coran-read]')) return go('coran-read');
+  if (e.target.closest('[data-go-coran]')) return go('coran');
   if (page === 'tasks') return T.onMainClick(e);
   if (page === 'agenda') return A.onAgendaClick(e);
   if (page === 'routines') return R.onRoutineClick(e);
@@ -208,10 +215,12 @@ function onMainClick(e) {
   if (page === 'review') return Rv.onReviewClick(e);
   if (page === 'focus') return F.onFocusClick(e);
   if (page === 'tomorrow') return Rt.onRitualClick(e);
+  if (page === 'coran') return Qc.onCoranClick(e);
 }
 
 function init() {
   Tr.purgeTrash();
+  Qc.initCoran(() => { if (page === 'coran') render(); });
   T.initTasks(render, (t) => { F.startFocus(t.id); go('focus'); });
   R.initRoutines(render);
   G.initGoals(render, (t, preset) => T.openTask(t, preset), (r, preset) => R.openRoutine(r, preset));
@@ -263,6 +272,7 @@ function init() {
     if (anySheetOpen()) closeSheets();
     else if (drawerOpen()) closeDrawer();
     else if (page === 'trash') go('settings');
+    else if (page === 'coran' && Qc.inSession()) Qc.closeSession();
     else if (page !== 'tasks') go('tasks');
     else if (T.view !== 'all') { T.setView('all'); render(); }
     else App.exitApp();

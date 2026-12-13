@@ -4,6 +4,7 @@ import { state, save, uid, todayIso, isoDay, addDays, parseDay, routineDone, per
 import { $, esc, icon, toast, vibrate, openSheet, closeSheets } from './ui.js';
 import { getUpcoming } from './calendar.js';
 import * as P from './planner.js';
+import { ritualHints } from './qdata.js';
 
 export const TYPES = {
   eni: { label: 'Jour ENI', short: 'ENI', emoji: '🎓', hint: 'Plus d\'énergie : une vraie session sur tes objectifs' },
@@ -130,8 +131,11 @@ function candidates(iso, type) {
     if (r.freq === 'daily' && !routineAppliesOn(r, parseDay(iso))) continue;
     const alt = rt.alt && dayNum(iso) % rt.alt.every === 0;
     const g = r.goalId && state.goals.find(x => x.id === r.goalId);
-    out.push({ src: 'r:' + r.id, kind: 'routine', title: alt ? rt.alt.title : r.title, step: alt ? rt.alt.step : rt.step || '', minutes: rt.minutes || 15, moment: 'time', time: rt.time || r.time || '21:00',
-      why: alt ? 'pour garder ce que tu sais déjà' : `ta routine${g ? ' · ' + g.title : ''}`, routineId: r.id, goalId: r.goalId || null, score: 70 });
+    // Coran : la proposition nomme la page à reprendre ou la sourate à réviser
+    const qh = /coran/i.test(r.title) ? ritualHints() : null;
+    const rev = alt && qh?.revision;
+    out.push({ src: 'r:' + r.id, kind: 'routine', title: rev ? rev.title : alt ? rt.alt.title : r.title, step: rev ? rev.step : alt ? rt.alt.step : qh ? qh.readStep : rt.step || '', minutes: rt.minutes || 15, moment: 'time', time: rt.time || r.time || '21:00',
+      why: alt ? 'pour garder ce que tu sais déjà' : `ta routine${g ? ' · ' + g.title : ''}`, routineId: r.id, goalId: r.goalId || null, score: 70, quran: !!qh });
   }
   // Objectifs de la Vision
   for (const g of state.goals) {
@@ -143,8 +147,9 @@ function candidates(iso, type) {
       if (n && weekCount(src, iso) >= n) return;
       const ns = nextStep(g);
       const cur = g.metric ? Math.round(g.metric.current ?? g.metric.start) : null;
-      const title = sl.label ? sl.label.replace('{next}', cur != null ? cur + 1 : '') : `🎯 ${g.title}`;
-      const step = sl.step || (ns ? ns.label : 'Choisir et noter la prochaine petite étape (10 min)');
+      const qm = sl.label?.includes('{next}') && /sourate/i.test((g.metric?.unit || '') + g.title) ? ritualHints()?.memo : null;
+      const title = qm ? qm.title : sl.label ? sl.label.replace('{next}', cur != null ? cur + 1 : '') : `🎯 ${g.title}`;
+      const step = qm ? qm.step : sl.step || (ns ? ns.label : 'Choisir et noter la prochaine petite étape (10 min)');
       let why = g.metric ? `${cur} / ${g.metric.target} ${g.metric.unit || ''}`.trim()
         : ns ? (ns.task ? 'prochaine tâche de ton objectif' : 'prochaine étape de ton objectif') : 'aucune étape : le Coach Claude peut t\'aider à découper';
       // Priorité : échéance proche, objectif qui stagne, court terme
@@ -156,7 +161,7 @@ function candidates(iso, type) {
       if (g.horizon === 'short') score += 8;
       if (n) { const dow = (parseDay(iso).getDay() + 6) % 7; score += dow === 6 ? 45 : dow === 5 ? 20 : 0; } // fin de semaine : ne pas la rater
       if (idle >= 7) why += idle > 60 ? ' · pas avancé depuis longtemps' : ` · pas avancé depuis ${idle} j`;
-      out.push({ src, kind: 'goal', title, step, minutes: sl.minutes || 30, moment: sl.moment || 'evening', time: sl.time, why, goalId: g.id, task: !sl.step && ns?.task || null, score, freqLabel: n ? FREQS[sl.freq] : null });
+      out.push({ src, kind: 'goal', quran: !!qm, title, step, minutes: sl.minutes || 30, moment: sl.moment || 'evening', time: sl.time, why, goalId: g.id, task: !sl.step && ns?.task || null, score, freqLabel: n ? FREQS[sl.freq] : null });
     });
   }
   // Propositions personnelles
@@ -340,7 +345,8 @@ export function renderRitual(main) {
     ${isEvening && er && !readDone ? `
     <div class="section-title">3 · Et maintenant ?</div>
     <div class="card rt-now"><div><b>${esc(er.title)} ce soir</b><div class="hint" style="margin:2px 0 0">${er.ritual?.minutes || 12} min, juste après ta préparation</div></div>
-      <button class="btn primary" data-rt-read>▶ Maintenant</button></div>` : ''}
+      <button class="btn primary" data-rt-read>▶ Maintenant</button></div>
+    ${/coran/i.test(er.title) ? '<div class="center"><button class="text-btn small" data-go-coran-read>📖 Ouvrir à ma page</button></div>' : ''}` : ''}
     ${isEvening && er && readDone ? `<div class="hint center">${esc(er.title)} : fait ce soir ✓</div>` : ''}
 
     <div class="actions"><button class="btn primary" data-rt-done>${log.done ? '✓ Demain est prêt' : 'C\'est prêt pour demain 🌙'}</button></div>
@@ -359,6 +365,7 @@ function propCard(p, i) {
       <button class="btn ${p.answer === 'yes' ? 'primary' : 'ghost'}" data-rt-yes="${i}">${p.answer === 'yes' ? '✓ C\'est prévu' : 'Oui'}</button>
       <button class="btn ghost ${p.answer === 'no' ? 'on-no' : ''}" data-rt-no="${i}">${p.answer === 'no' ? 'Pas cette fois ✓' : 'Pas cette fois'}</button>
     </div>
+    ${p.quran ? '<button class="text-btn small" data-go-coran>📖 Ouvrir la section Coran</button>' : ''}
   </div>`;
 }
 function manageHtml() {
