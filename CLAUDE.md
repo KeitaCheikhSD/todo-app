@@ -96,6 +96,7 @@ En pratique :
 | `srs.js` | Révision espacée partagée (sourates et douas) |
 | `ddata.js` | Données des douas : thèmes, adhkar, doua de la semaine, révision, heure du matin, doua du jour |
 | `douas.js` | Interface de la section Douas (Thèmes, Adhkar, Apprendre, fiche) |
+| `alphabet.js` | Section Alphabet arabe : parcours de 14 leçons avec quiz, tableau des 28 lettres, audio d'Al-Husary |
 
 Natif Android (`android/app/src/main/java/com/keita/todo/`) :
 
@@ -240,5 +241,18 @@ Conception : `docs/superpowers/specs/2026-12-15-douas-design.md`. Plan : `docs/s
 
 ### Pistes notées pour la suite (ne pas construire sans accord)
 
-- **Alphabet arabe** : un parcours en étapes avec quiz, les 4 formes, les voyelles et les signes. L'audio vient des lettres isolées récitées par Al-Husary (14 lettres) et de mots exemples du Coran (jeu mot par mot sous licence Apache 2.0, sur Hugging Face, à vérifier).
 - **Tafsir** : vérifier ce que propose QuranEnc en français.
+
+---
+
+## 9. Section Alphabet arabe (décembre 2026)
+
+- **Page « 🔤 Alphabet arabe »** (menu, après Douas), deux onglets :
+  - **Parcours** : 14 leçons. 7 groupes de lettres, les lettres qui se ressemblent, voyelles courtes, voyelles longues (avec alif suscrit et madda), sukûn / shadda / tanwîn, cas particuliers (hamza, ة, ى, لا, alif waṣla), lettres solaires et lunaires, et « Lire tes sourates » (verset de ses sourates connues, sans phonétique, puis « Vérifier »).
+  - Chaque leçon se valide par un quiz de 8 questions (6 bonnes réponses). « Lire tes sourates » se valide après 5 versets bien lus.
+  - **Tableau** : les 4 formes des 28 lettres ; toucher une ligne ouvre la fiche.
+- **Données** : `www/alphabet/alphabet.json`, **généré** par `tools/alphabet/make.py`. Les mots exemples sont des références `{s, a, w}` (n° du mot) lues dans `quran/ar.json`, jamais tapées. Test : `python3 -I tools/alphabet/test_alphabet.py`.
+- **Audio** : il n'existe pas de source mot par mot à licence claire accessible (Hugging Face bloqué, quran.com sans licence). On joue donc le **verset entier** d'Al-Husary (`qdata.audioSrc`), et pour 14 lettres les lettres isolées des débuts de sourate (الم, كهيعص, طه…). Le lecteur du Coran est arrêté avant.
+- **État** : `state.alpha = { done{leçon}, best{leçon: %}, read }`.
+- Tests navigateur : `tests/alphabet.test.cjs`.
+- **À vérifier avec l'utilisateur** : les conseils de prononciation (simplifiés, à confirmer avec un enseignant) et l'audio sur le téléphone.

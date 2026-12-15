@@ -690,3 +690,41 @@ body[data-page="coran"] main { padding-bottom: 90px; }
 .d-rate { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .d-check summary { font-size: 13px; color: var(--accent); cursor: pointer; margin: 6px 0; }
 .d-soir { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border-radius: 10px; padding: 8px 10px; margin: 4px 0 8px; font-size: 13.5px; }
+
+/* ---------- Alphabet arabe ---------- */
+.al-ar { font-family: 'Amiri Quran', serif; direction: rtl; unicode-bidi: isolate; font-size: 20px; line-height: 1.9; }
+.al-ar.sm { font-size: 17px; color: var(--muted); }
+.al-ar.md { font-size: 30px; }
+.al-num { width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+.q-row.known .al-num { background: var(--accent); color: var(--accent-ink); }
+.al-head { display: flex; align-items: center; gap: 14px; }
+.al-big { font-family: 'Amiri Quran', serif; font-size: 56px; line-height: 1.4; min-width: 56px; text-align: center; }
+.al-big.q { font-size: 64px; text-align: center; margin-top: 6px; direction: rtl; }
+.al-forms { display: flex; justify-content: space-between; background: var(--surface-2); border-radius: 12px; padding: 4px 8px; margin: 10px 0 4px; }
+.al-forms div, .al-ex, .al-syls div, .al-family button { display: flex; flex-direction: column; align-items: center; }
+.al-forms small, .al-ex small, .al-syls small, .al-family small { font-size: 12px; color: var(--muted); }
+.al-ex { margin: 10px 0 4px; }
+.al-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; justify-content: center; }
+.al-sign { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.al-sign .al-ar { min-width: 48px; text-align: center; }
+.al-sign small { display: block; color: var(--muted); font-size: 13px; }
+.al-syls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; direction: rtl; margin-top: 6px; }
+.al-family { display: flex; flex-direction: row-reverse; justify-content: space-around; padding: 8px; }
+.al-table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+.al-table th { font-size: 12px; color: var(--muted); font-weight: 500; padding: 6px 2px; }
+.al-table td { text-align: center; padding: 0 2px; border-top: 1px solid var(--surface-2); }
+.al-table td:first-child { text-align: left; padding-left: 10px; font-size: 14px; }
+.al-table td small { display: block; font-size: 11px; color: var(--muted); }
+.al-table tr { cursor: pointer; }
+.al-table .al-ar { font-size: 26px; }
+.al-table thead tr, .al-table tbody tr { direction: ltr; }
+.al-q { text-align: center; font-size: 16px; }
+.al-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
+.al-choice { background: var(--surface); border-radius: 12px; padding: 12px 6px; font-size: 16px; border: 2px solid transparent; min-height: 58px; }
+.al-choice.right { border-color: #2e9d5b; background: color-mix(in srgb, #2e9d5b 14%, var(--surface)); }
+.al-choice.wrong { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
+.al-choice:disabled { color: var(--text); opacity: 1; }
+.al-result { text-align: center; } .al-result .big { font-size: 44px; } .al-result b { font-size: 22px; }
+.al-read { font-size: 28px; }
+#alphaSheet .card { margin: 0; }
+.hint .al-ar, .al-sign small .al-ar { font-size: 19px; line-height: 1.2; }

@@ -16,6 +16,7 @@ import * as Rt from './ritual.js';
 import * as Qc from './coran.js';
 import { initDuas } from './ddata.js';
 import * as Dc from './douas.js';
+import * as Al from './alphabet.js';
 import { scheduleSync, syncNow, initNotifications, exportBackup, parseBackup, isNative } from './native.js';
 
 let page = 'tasks'; // tasks | routines | goals | notes | settings
@@ -31,6 +32,7 @@ const PAGES = {
   tomorrow: { title: 'Préparer demain' },
   coran: { title: 'Coran' },
   douas: { title: 'Douas' },
+  alphabet: { title: 'Alphabet arabe' },
   settings: { title: 'Réglages' },
   trash: { title: 'Corbeille' },
 };
@@ -41,7 +43,7 @@ function render() {
   let sub = '';
   $('chips').hidden = page !== 'tasks';
   $('listMenuBtn').hidden = true;
-  $('fab').hidden = ['settings', 'coach', 'trash', 'review', 'focus', 'tomorrow', 'coran', 'douas'].includes(page);
+  $('fab').hidden = ['settings', 'coach', 'trash', 'review', 'focus', 'tomorrow', 'coran', 'douas', 'alphabet'].includes(page);
   document.body.dataset.page = page;
   if (page === 'tasks') {
     $('chips').innerHTML = T.renderChips();
@@ -63,6 +65,7 @@ function render() {
     if (page === 'tomorrow') sub = Rt.renderRitual(main);
     if (page === 'settings') sub = renderSettings(main);
     if (page === 'trash') sub = Tr.renderTrash(main);
+    if (page === 'alphabet') Al.renderAlphabet(main).then(x => { if (page === 'alphabet') $('viewSub').textContent = x || ''; });
     if (page === 'douas') Dc.renderDouas(main).then(x => { if (page === 'douas') $('viewSub').textContent = x || ''; });
     if (page === 'coran') Qc.renderCoran(main).then(x => { if (page === 'coran') $('viewSub').textContent = x || ''; });
   }
@@ -85,7 +88,7 @@ function renderDrawer() {
   const item = (id, emoji, label, count) => `<button class="d-item ${page === id ? 'on' : ''}" data-go="${id}"><span class="d-emoji">${emoji}</span>${label}${count ? `<span class="d-count">${count}</span>` : ''}</button>`;
   $('drawerNav').innerHTML =
     item('tasks', '✅', 'Tâches', open) + item('agenda', '📅', 'Agenda') + item('tomorrow', '🌙', 'Préparer demain', Rt.ritualDoneFor(Rt.targetDay()) ? '✓' : '') + item('routines', '🔁', 'Routines', rLeft) +
-    item('goals', '🎯', 'Vision', goals) + item('coran', '📖', 'Coran') + item('douas', '🤲', 'Douas') + item('notes', '📝', 'Notes', state.notes.length) + item('coach', '✨', 'Coach Claude') + item('review', '🗓️', 'Bilan de la semaine') + item('focus', '⏱️', 'Focus', F.drawerBadge());
+    item('goals', '🎯', 'Vision', goals) + item('coran', '📖', 'Coran') + item('douas', '🤲', 'Douas') + item('alphabet', '🔤', 'Alphabet arabe') + item('notes', '📝', 'Notes', state.notes.length) + item('coach', '✨', 'Coach Claude') + item('review', '🗓️', 'Bilan de la semaine') + item('focus', '⏱️', 'Focus', F.drawerBadge());
   R.renderDrawerRoutines($('drawerRoutines'));
   $('drawerRoutinesTitle').textContent = rToday.length ? `Routines du jour · ${rToday.length - rLeft}/${rToday.length}` : 'Routines du jour';
   $('drawerSettings').classList.toggle('on', page === 'settings');
@@ -220,11 +223,13 @@ function onMainClick(e) {
   if (page === 'tomorrow') return Rt.onRitualClick(e);
   if (page === 'coran') return Qc.onCoranClick(e);
   if (page === 'douas') return Dc.onDouasClick(e);
+  if (page === 'alphabet') return Al.onAlphabetClick(e);
 }
 
 function init() {
   Tr.purgeTrash();
   initDuas(() => render());
+  Al.initAlphabetUI(() => { if (page === 'alphabet') render(); });
   Dc.initDouasUI(() => { if (page === 'douas') render(); });
   Qc.initCoran(() => { if (page === 'coran') render(); });
   T.initTasks(render, (t) => { F.startFocus(t.id); go('focus'); });
@@ -279,6 +284,7 @@ function init() {
     else if (drawerOpen()) closeDrawer();
     else if (page === 'trash') go('settings');
     else if (page === 'coran' && Qc.inSession()) Qc.closeSession();
+    else if (page === 'alphabet' && Al.inLesson()) Al.back();
     else if (page !== 'tasks') go('tasks');
     else if (T.view !== 'all') { T.setView('all'); render(); }
     else App.exitApp();
