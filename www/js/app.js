@@ -14,6 +14,7 @@ import * as L from './lock.js';
 import * as P from './planner.js';
 import * as Rt from './ritual.js';
 import * as Qc from './coran.js';
+import { initDuas } from './ddata.js';
 import { scheduleSync, syncNow, initNotifications, exportBackup, parseBackup, isNative } from './native.js';
 
 let page = 'tasks'; // tasks | routines | goals | notes | settings
@@ -219,6 +220,7 @@ function onMainClick(e) {
 
 function init() {
   Tr.purgeTrash();
+  initDuas();
   Qc.initCoran(() => { if (page === 'coran') render(); });
   T.initTasks(render, (t) => { F.startFocus(t.id); go('focus'); });
   R.initRoutines(render);

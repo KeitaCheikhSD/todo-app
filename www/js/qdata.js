@@ -1,6 +1,8 @@
 // Données du Coran : texte arabe embarqué, traduction (QuranEnc) et audio (Al-Husary) stockés hors connexion,
 // mémorisation et révision espacée. Aucune dépendance vers l'interface.
 import { state, save, todayIso, isoDay, addDays, parseDay } from './store.js';
+import { rate, dueDate } from './srs.js';
+export { dueDate };
 
 export const FR_KEY = 'french_hameedullah';
 const QENC = 'https://quranenc.com/api/v1';
@@ -229,7 +231,6 @@ export function syncMemGoal() {
 }
 
 // ---------- Révision espacée ----------
-export function dueDate(m) { return m.last ? isoDay(addDays(parseDay(m.last), Math.round(m.interval || 3))) : todayIso(); }
 export function dueRevisions() {
   const t = todayIso();
   return Object.entries(qs().mem).filter(([, m]) => m.status === 'known').map(([n, m]) => ({ n: +n, ...m, due: dueDate(m) }))
@@ -239,10 +240,7 @@ export function dueRevisions() {
 // Note après révision : 'easy' | 'hesit' | 'hard'
 export function rateRevision(n, q) {
   const m = qs().mem[n]; if (!m) return;
-  m.ease = Math.max(1.3, Math.min(3, (m.ease || 2.2) + (q === 'easy' ? 0.1 : q === 'hesit' ? -0.1 : -0.3)));
-  m.interval = q === 'hard' ? 1 : q === 'hesit' ? Math.max(2, (m.interval || 3) * 1.2) : Math.max(3, (m.interval || 3) * m.ease);
-  m.last = todayIso();
-  (m.history ||= []).push({ d: todayIso(), q }); m.history = m.history.slice(-30);
+  rate(m, q);
   save();
 }
 export const revisedThisWeek = () => Object.values(qs().mem).reduce((a, m) => a + (m.history || []).filter(h => h.d >= isoDay(addDays(new Date(), -6))).length, 0);
