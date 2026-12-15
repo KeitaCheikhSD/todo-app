@@ -53,11 +53,14 @@ public class TodoWidget extends AppWidgetProvider {
         List<String[]> events = new ArrayList<>(); // {sortKey, line}
         int late = 0;
 
+        String duaLine = null; // doua du jour (section Douas)
         try {
             SharedPreferences prefs = context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
             String raw = prefs.getString("widget_data", null);
             if (raw != null) {
                 JSONObject data = new JSONObject(raw);
+                JSONObject dua = data.optJSONObject("dua");
+                if (dua != null && !dua.optString("t", "").isEmpty()) duaLine = "🤲 " + dua.optString("t", "") + " : " + dua.optString("l", "");
                 JSONArray arr = data.optJSONArray("tasks");
                 if (arr != null) {
                     for (int i = 0; i < arr.length(); i++) {
@@ -134,6 +137,7 @@ public class TodoWidget extends AppWidgetProvider {
         int total = events.size() + tasks.size() + routines.size();
         if (total > shown) body.append("\n+ ").append(total - shown).append(" autre").append(total - shown > 1 ? "s" : "");
         if (total == 0) body.append("Rien de prévu aujourd'hui ✨");
+        if (duaLine != null) body.append("\n\n").append(duaLine);
 
         String dayName = today.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.FRENCH);
         String title = dayName.substring(0, 1).toUpperCase(Locale.FRENCH) + dayName.substring(1) + " " + today.format(DateTimeFormatter.ofPattern("d MMM", Locale.FRENCH));

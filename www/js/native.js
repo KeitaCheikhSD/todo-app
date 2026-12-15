@@ -1,5 +1,6 @@
 // Tout ce qui touche à Android : notifications, widget, partage de fichiers
 import { getUpcoming } from './calendar.js';
+import { dstate, morningTime, duaOfDay, loadDuas } from './ddata.js';
 import { state, save, nextId, parseDay, addDays, isoDay, todayIso, routineAppliesOn, periodKey, HORIZONS } from './store.js';
 
 const P = window.Capacitor?.Plugins || {};
@@ -35,7 +36,7 @@ export function goalReminderDate(g) {
   return new Date(at(g.due, '09:00').getTime() - g.reminder * 864e5);
 }
 
-function buildNotifications() {
+export function buildNotifications() {
   const now = new Date();
   const out = [];
   const listName = (id) => state.lists.find(l => l.id === id)?.name;
@@ -77,7 +78,8 @@ function buildNotifications() {
       if (!routineAppliesOn(r, d)) continue;
       if (r.log[periodKey(r, d)]) continue;
       if (state.tasks.some(t => t.routineId === r.id && t.plan?.day === isoDay(d))) continue; // déjà prévu via le rituel
-      const when = at(isoDay(d), r.time);
+      // Adhkar du matin : l'heure dépend du type de journée choisi la veille dans le rituel
+      const when = at(isoDay(d), r.id === dstate().routines.matin ? morningTime(isoDay(d)) : r.time);
       if (when <= now) continue;
       out.push({ id: ROUTINE_BASE + r.nid * 20 + i, title: '🔁 ' + r.title, body: 'Routine du jour', schedule: { at: when, allowWhileIdle: true }, actionTypeId: 'ROUTINE', extra: { kind: 'routine', id: r.id, period: periodKey(r, d) }, smallIcon: 'ic_stat_notify' });
     }
@@ -192,7 +194,10 @@ export function updateWidget() {
     : { t: t.title, d: t.due, h: t.dueTime || '', p: t.priority }).filter(x => x.d);
   const routines = state.routines.map(r => ({ t: r.title, f: r.freq, days: r.days, w: r.weekday ?? 1, m: r.monthDay || 1, done: Object.keys(r.log).slice(-40) }));
   const events = getUpcoming().slice(0, 80).map(e => ({ t: e.title, d: e.startDay, e: e.endDay, h: e.allDay ? '' : new Date(e.start).toTimeString().slice(0, 5) }));
-  P.Preferences.set({ key: 'widget_data', value: JSON.stringify({ tasks, routines, events }) }).catch(() => {});
+  const dd = duaOfDay();
+  if (!dd) loadDuas().then(() => duaOfDay() && updateWidget()).catch(() => {});
+  const dua = dd ? { t: dd.title, l: dd.fr ? (dd.fr.length > 60 ? dd.fr.slice(0, 59).trimEnd() + '…' : dd.fr) : dd.src } : null;
+  P.Preferences.set({ key: 'widget_data', value: JSON.stringify({ tasks, routines, events, dua }) }).catch(() => {});
 }
 
 // ---------- Export / import ----------

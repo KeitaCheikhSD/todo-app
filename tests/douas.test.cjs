@@ -223,5 +223,37 @@ test('garde_fou', async () => {
   await p.context().close();
 });
 
+// ---------- Tâche 5 : notification du matin et widget ----------
+test('notif_matin_selon_type', async () => {
+  const p = await open({ now: '2027-01-04T20:00:00' });
+  const r = await p.evaluate(async () => {
+    const S = await import('./js/store.js'); const N = await import('./js/native.js'); const D = await import('./js/ddata.js');
+    const id = D.dstate().routines.matin, out = {};
+    for (const type of ['work', 'weekend']) {
+      S.state.ritualLog = { '2027-01-05': { type, checked: [], answers: {}, done: true } };
+      const n = N.buildNotifications().find(x => x.extra?.kind === 'routine' && x.extra.id === id && x.extra.period === '2027-01-05');
+      out[type] = n && n.schedule.at.toTimeString().slice(0, 5);
+    }
+    return out;
+  });
+  eq(r, { work: '06:40', weekend: '09:00' });
+  await p.context().close();
+});
+test('widget_dua', async () => {
+  const { chromium } = require('playwright');
+  const b = await chromium.launch(); const pg = await b.newPage();
+  await pg.addInitScript(() => { window.__prefs = {}; window.Capacitor = { Plugins: { Preferences: { set: async (o) => { window.__prefs[o.key] = o.value; }, get: async () => ({ value: null }) } } }; });
+  await pg.goto(process.env.BASE || 'http://localhost:8765/'); await pg.waitForTimeout(500);
+  const r = await pg.evaluate(async () => {
+    const N = await import('./js/native.js'); const D = await import('./js/ddata.js'); await D.loadDuas();
+    N.updateWidget(); await new Promise(r => setTimeout(r, 50));
+    const w = JSON.parse(window.__prefs.widget_data);
+    return { t: w.dua?.t, expected: D.duaOfDay().title, l: (w.dua?.l || '').length };
+  });
+  await b.close();
+  ok(r.t && r.t === r.expected, `widget : ${r.t} / ${r.expected}`);
+  ok(r.l > 0 && r.l <= 61, 'extrait de traduction : ' + r.l);
+});
+
 if (require.main === module) run();
 module.exports = { OLD };
