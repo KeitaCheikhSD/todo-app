@@ -93,6 +93,9 @@ En pratique :
 | `coran.js` | Interface de la section Coran |
 | `qdata.js` | Données du Coran : métadonnées, texte, traduction, audio hors connexion, mémorisation, révision espacée, khatma |
 | `qplayer.js` | Moteur du lecteur audio du Coran |
+| `srs.js` | Révision espacée partagée (sourates et douas) |
+| `ddata.js` | Données des douas : thèmes, adhkar, doua de la semaine, révision, heure du matin, doua du jour |
+| `douas.js` | Interface de la section Douas (Thèmes, Adhkar, Apprendre, fiche) |
 
 Natif Android (`android/app/src/main/java/com/keita/todo/`) :
 
@@ -207,3 +210,35 @@ L'utilisateur pose aussi des questions religieuses. On lui a déjà répondu :
 - Les « miracles scientifiques » sont présentés avec prudence (ils sont débattus), et les fausses histoires sont signalées comme telles (Armstrong et l'adhan, la NASA et la Lune fendue).
 
 Ton à garder : **neutre et respectueux**. On ne tranche pas les questions religieuses, on oriente vers un imam ou un savant quand il faut un avis.
+
+---
+
+## 8. Section Douas (décembre 2026)
+
+Conception : `docs/superpowers/specs/2026-12-15-douas-design.md`. Plan : `docs/superpowers/plans/2026-12-15-douas.md`.
+
+- **Page « 🤲 Douas »** (menu, juste après Coran), avec trois onglets :
+  - **Thèmes** : 11 thèmes et une fiche par doua (arabe, phonétique, traduction, récompense, source, texte arabe de la source) ;
+  - **Adhkar** : matin et soir, avec un compteur. Quand la liste est finie, la routine du moment est cochée ;
+  - **Apprendre** : la doua de la semaine, choisie par l'utilisateur, avec un mode masqué, puis la révision espacée.
+- **Données** : `www/duas/duas.json` est **généré** par `tools/duas/build.py` à partir de `tools/duas/select.json` (notre sélection) et de `hisn_almuslim.json` (dépôt `rn0x/hisn_almuslim_json`, non versionné, à cloner en local).
+  - L'arabe des douas de la Sunna est copié **mot pour mot** entre deux repères (`from`, `to`). On ne le tape jamais à la main.
+  - Les douas du Coran référencent `quran: [{s, a, b}]`. Leur texte, leur phonétique et la traduction de Hamidullah viennent de la section Coran.
+  - La traduction et la phonétique des douas de la Sunna sont **les nôtres**, toujours affichées avec « ⚠ Traduction à vérifier ».
+  - La source est écrite en français à partir de la note du livre (tome/page). La note arabe d'origine est gardée dans `srcAr`. On n'ajoute aucun numéro de hadith de mémoire.
+  - Tests du script : `python3 -I tools/duas/test_build.py <hisn_almuslim.json>`.
+- **État** : `state.duas` = `{ week, mem[id]{status, last, interval, ease, history}, adhkarLog[jour]{matin, soir}, routines{matin, soir}, prefs, seeded }`.
+- **Routines créées une seule fois** : « 🌅 Adhkar du matin », avec notification, et « 🌙 Adhkar du soir », sans notification et proposée par le rituel à 22h20.
+  - L'heure du matin dépend du type de journée choisi la veille : entreprise 6h40, ENI 7h30, week-end et libre 9h, sans type 7h30 (`morningTime`).
+- **Rituel** : la proposition `d:rev` « 🤲 Réviser <doua> » apparaît quand une révision est due.
+- **Widget** : il affiche la doua du jour en dernière ligne (`widget_data.dua`). Toucher le widget ouvre l'appli, pas la fiche.
+- **Tests navigateur** : `bash tests/run.sh` (Playwright, 390×820, date simulée possible). `ONLY=<nom>` lance un seul test.
+- **À vérifier avec l'utilisateur sur le téléphone** :
+  1. L'heure de la notification des adhkar du matin.
+  2. La ligne de la doua sur le widget.
+  3. La relecture des traductions « à vérifier », idéalement avec un imam.
+
+### Pistes notées pour la suite (ne pas construire sans accord)
+
+- **Alphabet arabe** : un parcours en étapes avec quiz, les 4 formes, les voyelles et les signes. L'audio vient des lettres isolées récitées par Al-Husary (14 lettres) et de mots exemples du Coran (jeu mot par mot sous licence Apache 2.0, sur Hugging Face, à vérifier).
+- **Tafsir** : vérifier ce que propose QuranEnc en français.
