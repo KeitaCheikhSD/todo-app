@@ -192,5 +192,36 @@ test('retour', async () => {
   await p.context().close();
 });
 
+// ---------- Tâche 4 : rituel du soir ----------
+const NIGHT = '2027-01-04T22:10:00';
+const props = (p, setup) => p.evaluate(async (setup) => {
+  const S = await import('./js/store.js'); const Rt = await import('./js/ritual.js'); const D = await import('./js/ddata.js'); await D.loadDuas();
+  const iso = Rt.tomorrowIso();
+  if (setup.type) (S.state.ritualLog ||= {})[iso] = { ...(S.state.ritualLog?.[iso] || {}), type: setup.type, checked: [], answers: {}, done: false };
+  if (setup.due) { D.setWeek('la-hawla'); D.markLearned('la-hawla'); S.state.duas.mem['la-hawla'].last = '2027-01-02'; }
+  const r = Rt.proposals(iso);
+  return { all: [...r.list, ...r.waiting].map(c => c.title), list: r.list.map(c => c.title), max: Rt.ritualSettings().max[r.type] ?? 3 };
+}, setup);
+test('rituel_adhkar_soir', async () => {
+  const p = await open({ now: NIGHT });
+  const r = await props(p, { type: 'eni' });
+  ok(r.all.includes('🌙 Adhkar du soir'), 'proposition adhkar du soir : ' + r.all.join(', '));
+  await p.context().close();
+});
+test('rituel_revision_dua', async () => {
+  const p = await open({ now: NIGHT });
+  const none = await props(p, { type: 'eni' });
+  ok(!none.all.some(t => t.startsWith('🤲 Réviser')), 'pas de révision sans doua due');
+  const r = await props(p, { type: 'eni', due: true });
+  ok(r.all.includes('🤲 Réviser Un trésor du Paradis'), 'révision proposée : ' + r.all.join(', '));
+  await p.context().close();
+});
+test('garde_fou', async () => {
+  const p = await open({ now: NIGHT });
+  const r = await props(p, { type: 'work', due: true });
+  ok(r.list.length <= r.max && r.max === 1, `au plus ${r.max} proposition(s), obtenu ${r.list.length}`);
+  await p.context().close();
+});
+
 if (require.main === module) run();
 module.exports = { OLD };

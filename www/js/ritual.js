@@ -5,6 +5,7 @@ import { $, esc, icon, toast, vibrate, openSheet, closeSheets } from './ui.js';
 import { getUpcoming } from './calendar.js';
 import * as P from './planner.js';
 import { ritualHints } from './qdata.js';
+import { dueDuas, duaById } from './ddata.js';
 
 export const TYPES = {
   eni: { label: 'Jour ENI', short: 'ENI', emoji: '🎓', hint: 'Plus d\'énergie : une vraie session sur tes objectifs' },
@@ -164,6 +165,9 @@ function candidates(iso, type) {
       out.push({ src, kind: 'goal', quran: !!qm, title, step, minutes: sl.minutes || 30, moment: sl.moment || 'evening', time: sl.time, why, goalId: g.id, task: !sl.step && ns?.task || null, score, freqLabel: n ? FREQS[sl.freq] : null });
     });
   }
+  // Douas : une révision due ce jour-là (doua apprise dans la section Douas)
+  const dd = dueDuas().find(x => x.due <= iso && duaById(x.id));
+  if (dd) out.push({ src: 'd:rev', kind: 'dua', title: `🤲 Réviser ${duaById(dd.id).title}`, step: 'La réciter de mémoire, puis noter', minutes: 5, moment: 'time', time: '22:25', why: 'pour garder ce que tu sais déjà', score: 60 });
   // Propositions personnelles
   for (const c of rs.custom) {
     if (!c.on || !c.types?.includes(type)) continue;
