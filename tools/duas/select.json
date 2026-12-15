@@ -1,0 +1,1666 @@
+{
+ "themes": [
+  {
+   "id": "paradis",
+   "emoji": "🌿",
+   "name": "Paradis"
+  },
+  {
+   "id": "protection",
+   "emoji": "🛡️",
+   "name": "Protection"
+  },
+  {
+   "id": "pardon",
+   "emoji": "🤍",
+   "name": "Pardon"
+  },
+  {
+   "id": "angoisse",
+   "emoji": "😔",
+   "name": "Angoisse et épreuves"
+  },
+  {
+   "id": "sommeil",
+   "emoji": "🌙",
+   "name": "Sommeil"
+  },
+  {
+   "id": "repas",
+   "emoji": "🍽️",
+   "name": "Repas"
+  },
+  {
+   "id": "maison",
+   "emoji": "🏠",
+   "name": "Maison et sortie"
+  },
+  {
+   "id": "voyage",
+   "emoji": "✈️",
+   "name": "Voyage"
+  },
+  {
+   "id": "maladie",
+   "emoji": "🤒",
+   "name": "Maladie"
+  },
+  {
+   "id": "famille",
+   "emoji": "👨‍👩‍👦",
+   "name": "Parents et famille"
+  },
+  {
+   "id": "coran",
+   "emoji": "📖",
+   "name": "Douas du Coran"
+  }
+ ],
+ "duas": [
+  {
+   "id": "ayat-al-kursi",
+   "title": "Âyat al-Kursî (le verset du Trône)",
+   "themes": [
+    "protection",
+    "paradis",
+    "sommeil"
+   ],
+   "quran": [
+    {
+     "s": 2,
+     "a": 255,
+     "b": 255
+    }
+   ],
+   "fn": [
+    [
+     28,
+     1
+    ],
+    [
+     26,
+     5
+    ],
+    [
+     29,
+     1
+    ]
+   ],
+   "src": "Coran 2:255 · Al-Hakim 1/562 (authentifié par Al-Albani) · An-Nasa'i, 'Amal al-yawm wa-l-layla n° 100 · Al-Bukhari 4/487",
+   "reward": "Le soir : protégé jusqu'au matin. Après chaque prière : rien ne l'empêche d'entrer au Paradis, sauf la mort. Au coucher : un gardien d'Allah reste auprès de lui et aucun démon ne l'approche jusqu'au matin.",
+   "adhkar": {
+    "when": "both",
+    "count": 1
+   }
+  },
+  {
+   "id": "trois-qul",
+   "title": "Les trois Qul (Al-Ikhlâs, Al-Falaq, An-Nâs)",
+   "themes": [
+    "protection",
+    "coran"
+   ],
+   "quran": [
+    {
+     "s": 112,
+     "a": 1,
+     "b": 4
+    },
+    {
+     "s": 113,
+     "a": 1,
+     "b": 5
+    },
+    {
+     "s": 114,
+     "a": 1,
+     "b": 6
+    }
+   ],
+   "fn": [
+    [
+     28,
+     2
+    ]
+   ],
+   "src": "Abu Dawud 4/322 · At-Tirmidhi 5/567",
+   "reward": "Les dire trois fois le matin et le soir te suffit contre toute chose.",
+   "adhkar": {
+    "when": "both",
+    "count": 3
+   }
+  },
+  {
+   "id": "asbahna-al-mulk",
+   "title": "Nous voici au matin, et la royauté appartient à Allah",
+   "themes": [
+    "protection"
+   ],
+   "hisn": [
+    28,
+    3
+   ],
+   "from": "أصبحنا وأصبح الملك لله",
+   "to": "وعذاب في القبر",
+   "fn": [
+    [
+     28,
+     5
+    ]
+   ],
+   "tr": "Asbahnâ wa asbaha l-mulku lillâh, wa l-hamdu lillâh, lâ ilâha illa llâhu wahdahû lâ sharîka lah, lahu l-mulku wa lahu l-hamdu wa huwa ‘alâ kulli shay'in qadîr. Rabbi as'aluka khayra mâ fî hâdha l-yawmi wa khayra mâ ba‘dah, wa a‘ûdhu bika min sharri mâ fî hâdha l-yawmi wa sharri mâ ba‘dah. Rabbi a‘ûdhu bika mina l-kasali wa sû'i l-kibar. Rabbi a‘ûdhu bika min ‘adhâbin fi n-nâri wa ‘adhâbin fi l-qabr.",
+   "fr": "Nous voici au matin, et la royauté appartient à Allah. Louange à Allah. Il n'y a de divinité qu'Allah, Seul, sans associé. À Lui la royauté, à Lui la louange, et Il est capable de toute chose. Seigneur, je Te demande le bien de ce jour et le bien de ce qui le suit, et je cherche Ta protection contre le mal de ce jour et le mal de ce qui le suit. Seigneur, je cherche Ta protection contre la paresse et les maux de la vieillesse. Seigneur, je cherche Ta protection contre un châtiment dans le Feu et un châtiment dans la tombe. (Le soir, on dit : « Amsaynâ wa amsâ l-mulku lillâh… », « Nous voici au soir… », et « cette nuit » au lieu de « ce jour ».)",
+   "src": "Muslim 4/2088",
+   "adhkar": {
+    "when": "both",
+    "count": 1
+   }
+  },
+  {
+   "id": "bika-asbahna",
+   "title": "Par Toi nous atteignons le matin",
+   "themes": [
+    "protection"
+   ],
+   "hisn": [
+    28,
+    4
+   ],
+   "from": "اللهم بك أصبحنا",
+   "to": "وإليك النشور",
+   "fn": [
+    [
+     28,
+     7
+    ]
+   ],
+   "tr": "Allâhumma bika asbahnâ, wa bika amsaynâ, wa bika nahyâ, wa bika namûtu, wa ilayka n-nushûr.",
+   "fr": "Ô Allah, c'est par Toi que nous atteignons le matin et par Toi que nous atteignons le soir, par Toi que nous vivons et par Toi que nous mourons, et vers Toi est la résurrection. (Le soir : « Allâhumma bika amsaynâ, wa bika asbahnâ, wa bika nahyâ, wa bika namûtu, wa ilayka l-masîr », « … et vers Toi est le retour ».)",
+   "src": "At-Tirmidhi 5/466",
+   "adhkar": {
+    "when": "both",
+    "count": 1
+   }
+  },
+  {
+   "id": "sayyid-istighfar",
+   "title": "Sayyid al-Istighfâr (la meilleure demande de pardon)",
+   "themes": [
+    "paradis",
+    "pardon"
+   ],
+   "hisn": [
+    28,
+    5
+   ],
+   "fn": [
+    [
+     28,
+     9
+    ]
+   ],
+   "tr": "Allâhumma anta rabbî, lâ ilâha illâ ant, khalaqtanî wa ana ‘abduk, wa ana ‘alâ ‘ahdika wa wa‘dika ma stata‘t, a‘ûdhu bika min sharri mâ sana‘t, abû'u laka bi ni‘matika ‘alayy, wa abû'u bi dhanbî, faghfir lî, fa innahû lâ yaghfiru dh-dhunûba illâ ant.",
+   "fr": "Ô Allah, Tu es mon Seigneur, il n'y a de divinité que Toi. Tu m'as créé et je suis Ton serviteur. Je reste fidèle à mon engagement et à ma promesse envers Toi, autant que je le peux. Je cherche Ta protection contre le mal que j'ai commis. Je reconnais Ton bienfait sur moi et je reconnais mon péché : pardonne-moi donc, car nul ne pardonne les péchés à part Toi.",
+   "reward": "Celui qui la dit le soir avec certitude et meurt dans la nuit entre au Paradis. De même s'il la dit le matin.",
+   "src": "Al-Bukhari 7/150",
+   "adhkar": {
+    "when": "both",
+    "count": 1
+   }
+  },
+  {
+   "id": "ushhiduka",
+   "title": "Je Te prends à témoin",
+   "themes": [
+    "paradis"
+   ],
+   "hisn": [
+    28,
+    6
+   ],
+   "from": "اللهم إني أصبحت",
+   "to": "عبدك ورسولك",
+   "fn": [
+    [
+     28,
+     11
+    ]
+   ],
+   "tr": "Allâhumma innî asbahtu ushhiduka wa ushhidu hamalata ‘arshik, wa malâ'ikataka wa jamî‘a khalqik, annaka anta llâhu lâ ilâha illâ anta wahdaka lâ sharîka lak, wa anna Muhammadan ‘abduka wa rasûluk.",
+   "fr": "Ô Allah, me voici au matin : je Te prends à témoin, et je prends à témoin les porteurs de Ton Trône, Tes anges et toute Ta création, que Tu es Allah, il n'y a de divinité que Toi, Seul, sans associé, et que Muhammad est Ton serviteur et Ton messager. (Le soir : « Allâhumma innî amsaytu… ».)",
+   "reward": "Celui qui la dit quatre fois le matin et le soir, Allah l'affranchit du Feu.",
+   "src": "Abu Dawud 4/317 · Al-Bukhari, Al-Adab al-mufrad n° 1201 (chaîne jugée bonne par Ibn Baz)",
+   "adhkar": {
+    "when": "both",
+    "count": 4
+   }
+  },
+  {
+   "id": "ma-asbaha-bi",
+   "title": "Tout bienfait vient de Toi",
+   "themes": [
+    "protection"
+   ],
+   "hisn": [
+    28,
+    7
+   ],
+   "from": "اللهم ما أصبح",
+   "to": "ولك الشكر",
+   "fn": [
+    [
+     28,
+     13
+    ]
+   ],
+   "tr": "Allâhumma mâ asbaha bî min ni‘matin aw bi ahadin min khalqik, fa minka wahdaka lâ sharîka lak, fa laka l-hamdu wa laka sh-shukr.",
+   "fr": "Ô Allah, tout bienfait qui m'atteint ce matin, ou qui atteint l'une de Tes créatures, vient de Toi Seul, sans associé. À Toi la louange et à Toi la gratitude. (Le soir : « Allâhumma mâ amsâ bî… ».)",
+   "reward": "Le dire le matin, c'est s'acquitter de la gratitude de sa journée ; le soir, de celle de sa nuit.",
+   "src": "Abu Dawud 4/318 · An-Nasa'i, 'Amal al-yawm wa-l-layla n° 7 (chaîne jugée bonne par Ibn Baz)",
+   "adhkar": {
+    "when": "both",
+    "count": 1
+   }
+  },
+  {
+   "id": "afini-fi-badani",
+   "title": "Accorde-moi la santé dans mon corps",
+   "themes": [
+    "maladie",
+    "protection"
+   ],
+   "hisn": [
+    28,
+    8
+   ],
+   "from": "اللهم عافني في",
+   "to": "عذاب القبر لا إله إلا أنت",
+   "fn": [
+    [
+     28,
+     14
+    ]
+   ],
+   "tr": "Allâhumma ‘âfinî fî badanî, Allâhumma ‘âfinî fî sam‘î, Allâhumma ‘âfinî fî basarî, lâ ilâha illâ ant. Allâhumma innî a‘ûdhu bika mina l-kufri wa l-faqr, Allâhumma innî a‘ûdhu bika min ‘adhâbi l-qabr, lâ ilâha illâ ant.",
+   "fr": "Ô Allah, accorde-moi la santé dans mon corps. Ô Allah, accorde-moi la santé dans mon ouïe. Ô Allah, accorde-moi la santé dans ma vue. Il n'y a de divinité que Toi. Ô Allah, je cherche Ta protection contre la mécréance et la pauvreté. Ô Allah, je cherche Ta protection contre le châtiment de la tombe. Il n'y a de divinité que Toi.",
+   "src": "Abu Dawud 4/324 · Ahmad 5/42 (chaîne jugée bonne par Ibn Baz)",
+   "adhkar": {
+    "when": "both",
+    "count": 3
+   }
+  },
+  {
+   "id": "hasbiya-llah",
+   "title": "Allah me suffit",
+   "themes": [
+    "angoisse"
+   ],
+   "hisn": [
+    28,
+    9
+   ],
+   "from": "حسبي الله",
+   "to": "العرش العظيم",
+   "fn": [
+    [
+     28,
+     15
+    ]
+   ],
+   "tr": "Hasbiya llâhu lâ ilâha illâ huwa, ‘alayhi tawakkaltu wa huwa rabbu l-‘arshi l-‘azîm.",
+   "fr": "Allah me suffit, il n'y a de divinité que Lui. En Lui je place ma confiance, et Il est le Seigneur du Trône immense.",
+   "reward": "Celui qui la dit sept fois le matin et le soir, Allah lui suffit pour ce qui le préoccupe de ce monde et de l'au-delà.",
+   "src": "Ibn As-Sunni n° 71 · Abu Dawud 4/321 (chaîne authentifiée par Shu'ayb et 'Abd al-Qadir al-Arna'ut)",
+   "adhkar": {
+    "when": "both",
+    "count": 7
+   }
+  },
+  {
+   "id": "al-afw-wal-afiya",
+   "title": "Le pardon et la préservation",
+   "themes": [
+    "protection",
+    "famille"
+   ],
+   "hisn": [
+    28,
+    10
+   ],
+   "fn": [
+    [
+     28,
+     16
+    ]
+   ],
+   "tr": "Allâhumma innî as'aluka l-‘afwa wa l-‘âfiyata fi d-dunyâ wa l-âkhira. Allâhumma innî as'aluka l-‘afwa wa l-‘âfiyata fî dînî wa dunyâya wa ahlî wa mâlî. Allâhumma stur ‘awrâtî wa âmin raw‘âtî. Allâhumma hfaznî min bayni yadayya wa min khalfî, wa ‘an yamînî wa ‘an shimâlî, wa min fawqî, wa a‘ûdhu bi ‘azamatika an ughtâla min tahtî.",
+   "fr": "Ô Allah, je Te demande le pardon et la préservation dans ce monde et dans l'au-delà. Ô Allah, je Te demande le pardon et la préservation dans ma religion, ma vie, ma famille et mes biens. Ô Allah, couvre mes défauts et apaise mes craintes. Ô Allah, protège-moi par-devant et par-derrière, à ma droite et à ma gauche, et d'au-dessus de moi. Et je cherche refuge dans Ta grandeur contre le fait d'être pris par surprise d'en dessous de moi.",
+   "src": "Abu Dawud · Ibn Majah (voir Sahih Ibn Majah 2/332)",
+   "adhkar": {
+    "when": "both",
+    "count": 1
+   }
+  },
+  {
+   "id": "alim-al-ghayb",
+   "title": "Connaisseur de l'invisible et du visible",
+   "themes": [
+    "protection",
+    "sommeil"
+   ],
+   "hisn": [
+    28,
+    11
+   ],
+   "fn": [
+    [
+     28,
+     17
+    ],
+    [
+     29,
+     13
+    ]
+   ],
+   "tr": "Allâhumma ‘âlima l-ghaybi wa sh-shahâda, fâtira s-samâwâti wa l-ard, rabba kulli shay'in wa malîkah, ash-hadu an lâ ilâha illâ ant, a‘ûdhu bika min sharri nafsî wa min sharri sh-shaytâni wa shirkih, wa an aqtarifa ‘alâ nafsî sû'an aw ajurrahû ilâ muslim.",
+   "fr": "Ô Allah, Connaisseur de l'invisible et du visible, Créateur des cieux et de la terre, Seigneur et Souverain de toute chose, j'atteste qu'il n'y a de divinité que Toi. Je cherche Ta protection contre le mal de mon âme, contre le mal du diable et de ce qu'il pousse à T'associer, et contre le fait de commettre un mal contre moi-même ou de l'attirer sur un musulman. (Aussi au coucher.)",
+   "src": "At-Tirmidhi · Abu Dawud (voir Sahih At-Tirmidhi 3/142)",
+   "adhkar": {
+    "when": "both",
+    "count": 1
+   }
+  },
+  {
+   "id": "bismillah-la-yadurru",
+   "title": "Au nom d'Allah, rien ne nuit avec Son nom",
+   "themes": [
+    "protection"
+   ],
+   "hisn": [
+    28,
+    12
+   ],
+   "from": "بسم الله الذي",
+   "to": "السميع العليم",
+   "fn": [
+    [
+     28,
+     18
+    ]
+   ],
+   "tr": "Bismi llâhi lladhî lâ yadurru ma‘a smihî shay'un fi l-ardi wa lâ fi s-samâ'i wa huwa s-samî‘u l-‘alîm.",
+   "fr": "Au nom d'Allah, avec le nom de qui rien ne peut nuire, ni sur la terre ni dans le ciel, et Il est Celui qui entend tout et sait tout.",
+   "reward": "Celui qui la dit trois fois le matin et trois fois le soir, rien ne lui nuira.",
+   "src": "Abu Dawud 4/323 · At-Tirmidhi 5/465 · Ibn Majah · Ahmad",
+   "adhkar": {
+    "when": "both",
+    "count": 3
+   }
+  },
+  {
+   "id": "raditu",
+   "title": "J'agrée Allah comme Seigneur",
+   "themes": [
+    "paradis"
+   ],
+   "hisn": [
+    28,
+    13
+   ],
+   "from": "رضيت بالله",
+   "to": "نبياً",
+   "fn": [
+    [
+     28,
+     19
+    ]
+   ],
+   "tr": "Radîtu bi llâhi rabbâ, wa bi l-islâmi dînâ, wa bi Muhammadin (sallâ llâhu ‘alayhi wa sallam) nabiyyâ.",
+   "fr": "J'agrée Allah comme Seigneur, l'islam comme religion et Muhammad (prière et salut d'Allah sur lui) comme prophète.",
+   "reward": "Celui qui la dit trois fois le matin et le soir, Allah s'engage à le satisfaire le Jour de la Résurrection.",
+   "src": "Ahmad 4/337 · Abu Dawud 4/418 · At-Tirmidhi 5/465 (jugé bon par Ibn Baz)",
+   "adhkar": {
+    "when": "both",
+    "count": 3
+   }
+  },
+  {
+   "id": "ya-hayyu-ya-qayyum",
+   "title": "Ô Vivant, ô Subsistant",
+   "themes": [
+    "angoisse"
+   ],
+   "hisn": [
+    28,
+    14
+   ],
+   "fn": [
+    [
+     28,
+     20
+    ]
+   ],
+   "tr": "Yâ hayyu yâ qayyûm, bi rahmatika astaghîth, aslih lî sha'nî kullah, wa lâ takilnî ilâ nafsî tarfata ‘ayn.",
+   "fr": "Ô Vivant, ô Subsistant par Lui-même, c'est Ta miséricorde que j'implore : arrange toutes mes affaires et ne me confie pas à moi-même, ne serait-ce que le temps d'un clin d'œil.",
+   "src": "Al-Hakim 1/545 (authentifié, avec l'accord d'Adh-Dhahabi)",
+   "adhkar": {
+    "when": "both",
+    "count": 1
+   }
+  },
+  {
+   "id": "khayra-hadha-l-yawm",
+   "title": "Le bien de ce jour",
+   "themes": [
+    "protection"
+   ],
+   "hisn": [
+    28,
+    15
+   ],
+   "from": "أصبحنا وأصبح الملك لله رب العالمين",
+   "to": "وشر ما بعده",
+   "fn": [
+    [
+     28,
+     23
+    ]
+   ],
+   "tr": "Asbahnâ wa asbaha l-mulku lillâhi rabbi l-‘âlamîn. Allâhumma innî as'aluka khayra hâdha l-yawm : fathahû, wa nasrahû, wa nûrahû, wa barakatahû, wa hudâh, wa a‘ûdhu bika min sharri mâ fîhi wa sharri mâ ba‘dah.",
+   "fr": "Nous voici au matin, et la royauté appartient à Allah, Seigneur des mondes. Ô Allah, je Te demande le bien de ce jour : son ouverture, son secours, sa lumière, sa bénédiction et sa guidée. Et je cherche Ta protection contre le mal qu'il contient et le mal de ce qui le suit. (Le soir : « Amsaynâ… » et « cette nuit ».)",
+   "src": "Abu Dawud 4/322 (chaîne jugée bonne par Shu'ayb et 'Abd al-Qadir al-Arna'ut)",
+   "adhkar": {
+    "when": "both",
+    "count": 1
+   }
+  },
+  {
+   "id": "fitrat-al-islam",
+   "title": "Sur la nature originelle de l'islam",
+   "themes": [
+    "protection"
+   ],
+   "hisn": [
+    28,
+    16
+   ],
+   "from": "أصبحنا على فطرة",
+   "to": "من المشركين",
+   "fn": [
+    [
+     28,
+     25
+    ]
+   ],
+   "tr": "Asbahnâ ‘alâ fitrati l-islâm, wa ‘alâ kalimati l-ikhlâs, wa ‘alâ dîni nabiyyinâ Muhammadin (sallâ llâhu ‘alayhi wa sallam), wa ‘alâ millati abînâ Ibrâhîma hanîfan musliman wa mâ kâna mina l-mushrikîn.",
+   "fr": "Nous voici au matin sur la nature originelle de l'islam, sur la parole du monothéisme pur, sur la religion de notre Prophète Muhammad (prière et salut d'Allah sur lui) et sur la voie de notre père Ibrahim, croyant sincère et soumis, qui n'était pas du nombre des associateurs. (Le soir : « Amsaynâ… ».)",
+   "src": "Ahmad 3/406-407 · Ibn As-Sunni n° 34",
+   "adhkar": {
+    "when": "both",
+    "count": 1
+   }
+  },
+  {
+   "id": "subhanallah-wa-bihamdih",
+   "title": "Gloire et louange à Allah (100 fois)",
+   "themes": [
+    "pardon",
+    "paradis"
+   ],
+   "hisn": [
+    28,
+    17
+   ],
+   "from": "سبحان الله وبحمده",
+   "to": "وبحمده",
+   "fn": [
+    [
+     28,
+     26
+    ],
+    [
+     131,
+     0
+    ]
+   ],
+   "tr": "Subhâna llâhi wa bi hamdih.",
+   "fr": "Gloire et louange à Allah.",
+   "reward": "Dite cent fois le matin et le soir : personne ne viendra le Jour de la Résurrection avec mieux, sauf celui qui en a dit autant ou plus. Dite cent fois dans la journée : ses péchés sont effacés, même s'ils sont comme l'écume de la mer.",
+   "src": "Muslim 4/2071 · Al-Bukhari 7/168",
+   "adhkar": {
+    "when": "both",
+    "count": 100
+   }
+  },
+  {
+   "id": "tahlil-10",
+   "title": "Lâ ilâha illa llâh… (10 fois)",
+   "themes": [
+    "paradis"
+   ],
+   "hisn": [
+    28,
+    18
+   ],
+   "from": "لا إله إلا الله",
+   "to": "على كل شيء قدير",
+   "fn": [
+    [
+     28,
+     27
+    ],
+    [
+     131,
+     1
+    ]
+   ],
+   "tr": "Lâ ilâha illa llâhu wahdahû lâ sharîka lah, lahu l-mulku wa lahu l-hamdu wa huwa ‘alâ kulli shay'in qadîr.",
+   "fr": "Il n'y a de divinité qu'Allah, Seul, sans associé. À Lui la royauté, à Lui la louange, et Il est capable de toute chose. (Dix fois, ou une fois si l'on est fatigué.)",
+   "reward": "Dite dix fois : comme celui qui a affranchi quatre descendants d'Ismaël.",
+   "src": "An-Nasa'i, 'Amal al-yawm wa-l-layla n° 24 · Al-Bukhari 7/67 · Muslim 4/2071",
+   "adhkar": {
+    "when": "both",
+    "count": 10
+   }
+  },
+  {
+   "id": "tahlil-100",
+   "title": "Lâ ilâha illa llâh… (100 fois le matin)",
+   "themes": [
+    "protection",
+    "pardon"
+   ],
+   "hisn": [
+    28,
+    19
+   ],
+   "from": "لا إله إلا الله",
+   "to": "على كل شيء قدير",
+   "fn": [
+    [
+     28,
+     29
+    ]
+   ],
+   "tr": "Lâ ilâha illa llâhu wahdahû lâ sharîka lah, lahu l-mulku wa lahu l-hamdu wa huwa ‘alâ kulli shay'in qadîr.",
+   "fr": "Il n'y a de divinité qu'Allah, Seul, sans associé. À Lui la royauté, à Lui la louange, et Il est capable de toute chose.",
+   "reward": "Dite cent fois dans la journée : l'équivalent de l'affranchissement de dix esclaves, cent bonnes actions inscrites, cent péchés effacés, et une protection contre le diable ce jour-là jusqu'au soir.",
+   "src": "Al-Bukhari 4/95 · Muslim 4/2071",
+   "adhkar": {
+    "when": "matin",
+    "count": 100
+   }
+  },
+  {
+   "id": "adada-khalqih",
+   "title": "Gloire à Allah autant que Sa création",
+   "themes": [
+    "paradis"
+   ],
+   "hisn": [
+    28,
+    20
+   ],
+   "from": "سبحان الله وبحمده",
+   "to": "ومِداد كلماته",
+   "fn": [
+    [
+     28,
+     30
+    ]
+   ],
+   "tr": "Subhâna llâhi wa bi hamdih, ‘adada khalqih, wa ridâ nafsih, wa zinata ‘arshih, wa midâda kalimâtih.",
+   "fr": "Gloire et louange à Allah, autant que le nombre de Ses créatures, autant qu'il Lui plaît, autant que le poids de Son Trône et autant que l'encre de Ses paroles.",
+   "src": "Muslim 4/2090",
+   "adhkar": {
+    "when": "matin",
+    "count": 3
+   }
+  },
+  {
+   "id": "ilman-nafian",
+   "title": "Une science utile",
+   "themes": [
+    "protection"
+   ],
+   "hisn": [
+    28,
+    21
+   ],
+   "from": "اللهم إني أسألك علماً",
+   "to": "متقبلاً",
+   "fn": [
+    [
+     28,
+     31
+    ]
+   ],
+   "tr": "Allâhumma innî as'aluka ‘ilman nâfi‘â, wa rizqan tayyibâ, wa ‘amalan mutaqabbalâ.",
+   "fr": "Ô Allah, je Te demande une science utile, une subsistance licite et bonne, et des œuvres acceptées.",
+   "src": "Ibn As-Sunni n° 54 · Ibn Majah n° 925 (chaîne jugée bonne par 'Abd al-Qadir et Shu'ayb al-Arna'ut)",
+   "adhkar": {
+    "when": "matin",
+    "count": 1
+   }
+  },
+  {
+   "id": "astaghfirullah-100",
+   "title": "Je demande pardon à Allah (100 fois par jour)",
+   "themes": [
+    "pardon"
+   ],
+   "hisn": [
+    28,
+    22
+   ],
+   "from": "أستغفر الله",
+   "to": "وأتوب إليه",
+   "fn": [
+    [
+     28,
+     32
+    ]
+   ],
+   "tr": "Astaghfiru llâha wa atûbu ilayh.",
+   "fr": "Je demande pardon à Allah et je me repens à Lui. (Cent fois dans la journée.)",
+   "src": "Al-Bukhari 11/101 · Muslim 4/2075",
+   "adhkar": {
+    "when": "matin",
+    "count": 100
+   }
+  },
+  {
+   "id": "kalimat-allah-at-tammat",
+   "title": "Les paroles parfaites d'Allah",
+   "themes": [
+    "protection",
+    "voyage"
+   ],
+   "hisn": [
+    28,
+    23
+   ],
+   "from": "أعوذ بكلمات",
+   "to": "من شر ما خلق",
+   "fn": [
+    [
+     28,
+     33
+    ]
+   ],
+   "tr": "A‘ûdhu bi kalimâti llâhi t-tâmmâti min sharri mâ khalaq.",
+   "fr": "Je cherche refuge dans les paroles parfaites d'Allah contre le mal de ce qu'Il a créé.",
+   "reward": "Celui qui la dit trois fois le soir, aucune piqûre venimeuse ne lui nuira cette nuit-là.",
+   "src": "Ahmad 2/290 · An-Nasa'i, 'Amal al-yawm wa-l-layla n° 590",
+   "adhkar": {
+    "when": "soir",
+    "count": 3
+   }
+  },
+  {
+   "id": "salat-ala-n-nabi",
+   "title": "Prière sur le Prophète ﷺ (10 fois)",
+   "themes": [
+    "paradis"
+   ],
+   "hisn": [
+    28,
+    24
+   ],
+   "from": "اللهم صل",
+   "to": "نبينا محمد",
+   "fn": [
+    [
+     28,
+     34
+    ]
+   ],
+   "tr": "Allâhumma salli wa sallim ‘alâ nabiyyinâ Muhammad.",
+   "fr": "Ô Allah, prie sur notre Prophète Muhammad et accorde-lui le salut.",
+   "reward": "Celui qui prie sur moi dix fois le matin et dix fois le soir, mon intercession l'atteindra le Jour de la Résurrection.",
+   "src": "At-Tabarani, par deux chaînes dont l'une est bonne (voir Sahih at-Targhib 1/273)",
+   "adhkar": {
+    "when": "both",
+    "count": 10
+   }
+  },
+  {
+   "id": "astaghfirullah-al-azim",
+   "title": "Je demande pardon à Allah l'Immense",
+   "themes": [
+    "pardon"
+   ],
+   "hisn": [
+    130,
+    2
+   ],
+   "from": "أستغفر الله العظيم",
+   "to": "وأتوب إليه",
+   "fn": [
+    [
+     130,
+     2
+    ]
+   ],
+   "tr": "Astaghfiru llâha l-‘azîma lladhî lâ ilâha illâ huwa l-hayyu l-qayyûmu wa atûbu ilayh.",
+   "fr": "Je demande pardon à Allah l'Immense, en dehors de qui il n'y a pas de divinité, le Vivant, le Subsistant, et je me repens à Lui.",
+   "reward": "Allah lui pardonne, même s'il a fui le combat.",
+   "src": "Abu Dawud 2/85 · At-Tirmidhi 5/569 (authentifié par Al-Albani)"
+  },
+  {
+   "id": "apres-la-priere",
+   "title": "Après la prière : Tu es la Paix",
+   "themes": [
+    "pardon"
+   ],
+   "hisn": [
+    26,
+    0
+   ],
+   "from": "اللهم أنت السلام",
+   "to": "والإكرام",
+   "fn": [
+    [
+     26,
+     0
+    ]
+   ],
+   "tr": "(Astaghfiru llâh, trois fois.) Allâhumma anta s-salâm, wa minka s-salâm, tabârakta yâ dha l-jalâli wa l-ikrâm.",
+   "fr": "(Après avoir dit trois fois « Je demande pardon à Allah ».) Ô Allah, Tu es la Paix et de Toi vient la paix. Béni sois-Tu, ô Plein de majesté et de générosité.",
+   "src": "Muslim 1/414"
+  },
+  {
+   "id": "tasbih-apres-la-priere",
+   "title": "Après la prière : 33 × 3",
+   "themes": [
+    "pardon"
+   ],
+   "hisn": [
+    26,
+    3
+   ],
+   "fn": [
+    [
+     26,
+     3
+    ]
+   ],
+   "tr": "Subhâna llâh, wa l-hamdu lillâh, wa llâhu akbar (33 fois chacun), puis : Lâ ilâha illa llâhu wahdahû lâ sharîka lah, lahu l-mulku wa lahu l-hamdu wa huwa ‘alâ kulli shay'in qadîr.",
+   "fr": "Gloire à Allah, louange à Allah, Allah est le plus grand (33 fois chacun), puis : Il n'y a de divinité qu'Allah, Seul, sans associé. À Lui la royauté, à Lui la louange, et Il est capable de toute chose.",
+   "reward": "Celui qui le dit après chaque prière, ses péchés sont pardonnés, même s'ils sont comme l'écume de la mer.",
+   "src": "Muslim 1/418"
+  },
+  {
+   "id": "ighfir-li-warhamni",
+   "title": "Pardonne-moi, fais-moi miséricorde",
+   "themes": [
+    "pardon"
+   ],
+   "hisn": [
+    131,
+    9
+   ],
+   "from": "اللهم اغفر لي",
+   "to": "وارزقني",
+   "fn": [
+    [
+     131,
+     9
+    ]
+   ],
+   "tr": "Allâhumma ghfir lî, wa rhamnî, wa hdinî, wa ‘âfinî, wa rzuqnî.",
+   "fr": "Ô Allah, pardonne-moi, fais-moi miséricorde, guide-moi, préserve-moi et accorde-moi ma subsistance.",
+   "reward": "Ces paroles réunissent pour toi ta vie d'ici-bas et ton au-delà.",
+   "src": "Muslim 4/2073"
+  },
+  {
+   "id": "nakhla-fi-l-janna",
+   "title": "Un palmier au Paradis",
+   "themes": [
+    "paradis"
+   ],
+   "hisn": [
+    131,
+    5
+   ],
+   "from": "سبحان الله العظيم",
+   "to": "وبحمده",
+   "fn": [
+    [
+     131,
+     5
+    ]
+   ],
+   "tr": "Subhâna llâhi l-‘azîmi wa bi hamdih.",
+   "fr": "Gloire à Allah l'Immense, et louange à Lui.",
+   "reward": "Pour celui qui la dit, un palmier est planté pour lui au Paradis.",
+   "src": "At-Tirmidhi 5/511 · Al-Hakim 1/501 (authentifié, avec l'accord d'Adh-Dhahabi)"
+  },
+  {
+   "id": "la-hawla",
+   "title": "Un trésor du Paradis",
+   "themes": [
+    "paradis",
+    "angoisse"
+   ],
+   "hisn": [
+    131,
+    6
+   ],
+   "from": "لا حول",
+   "to": "إلا بالله",
+   "fn": [
+    [
+     131,
+     6
+    ]
+   ],
+   "tr": "Lâ hawla wa lâ quwwata illâ bi llâh.",
+   "fr": "Il n'y a de force ni de puissance qu'en Allah.",
+   "reward": "C'est l'un des trésors du Paradis.",
+   "src": "Al-Bukhari 11/213 · Muslim 4/2076"
+  },
+  {
+   "id": "anxiete-ibn-masud",
+   "title": "Contre le souci et la tristesse",
+   "themes": [
+    "angoisse",
+    "coran"
+   ],
+   "hisn": [
+    35,
+    0
+   ],
+   "fn": [
+    [
+     35,
+     0
+    ]
+   ],
+   "tr": "Allâhumma innî ‘abduka bnu ‘abdika bnu amatik, nâsiyatî bi yadik, mâdin fiyya hukmuk, ‘adlun fiyya qadâ'uk, as'aluka bi kulli smin huwa lak, sammayta bihî nafsak, aw anzaltahû fî kitâbik, aw ‘allamtahû ahadan min khalqik, awi sta'tharta bihî fî ‘ilmi l-ghaybi ‘indak, an taj‘ala l-qur'âna rabî‘a qalbî, wa nûra sadrî, wa jalâ'a huznî, wa dhahâba hammî.",
+   "fr": "Ô Allah, je suis Ton serviteur, fils de Ton serviteur, fils de Ta servante. Mon destin est dans Ta main, Ton jugement s'accomplit sur moi, Ton décret à mon égard est juste. Je Te demande, par chacun des noms qui T'appartiennent, par lequel Tu T'es nommé, que Tu as révélé dans Ton Livre, que Tu as enseigné à l'une de Tes créatures ou que Tu as gardé dans la science de l'invisible auprès de Toi, de faire du Coran le printemps de mon cœur, la lumière de ma poitrine, ce qui dissipe ma tristesse et ce qui chasse mon souci.",
+   "src": "Ahmad 1/391 (authentifié par Al-Albani)"
+  },
+  {
+   "id": "al-hamm-wal-hazan",
+   "title": "Protection contre le souci et la tristesse",
+   "themes": [
+    "angoisse"
+   ],
+   "hisn": [
+    35,
+    1
+   ],
+   "fn": [
+    [
+     35,
+     1
+    ]
+   ],
+   "tr": "Allâhumma innî a‘ûdhu bika mina l-hammi wa l-hazan, wa l-‘ajzi wa l-kasal, wa l-bukhli wa l-jubn, wa dala‘i d-dayni wa ghalabati r-rijâl.",
+   "fr": "Ô Allah, je cherche Ta protection contre le souci et la tristesse, l'impuissance et la paresse, l'avarice et la lâcheté, le poids des dettes et la domination des hommes.",
+   "reward": "Le Prophète ﷺ faisait très souvent cette doua.",
+   "src": "Al-Bukhari 7/158"
+  },
+  {
+   "id": "dua-al-karb",
+   "title": "Dans la détresse",
+   "themes": [
+    "angoisse"
+   ],
+   "hisn": [
+    36,
+    0
+   ],
+   "fn": [
+    [
+     36,
+     0
+    ]
+   ],
+   "tr": "Lâ ilâha illa llâhu l-‘azîmu l-halîm, lâ ilâha illa llâhu rabbu l-‘arshi l-‘azîm, lâ ilâha illa llâhu rabbu s-samâwâti wa rabbu l-‘arshi l-karîm.",
+   "fr": "Il n'y a de divinité qu'Allah, l'Immense, le Longanime. Il n'y a de divinité qu'Allah, Seigneur du Trône immense. Il n'y a de divinité qu'Allah, Seigneur des cieux et Seigneur du noble Trône.",
+   "src": "Al-Bukhari 7/154 · Muslim 4/2092"
+  },
+  {
+   "id": "rahmataka-arju",
+   "title": "C'est Ta miséricorde que j'espère",
+   "themes": [
+    "angoisse"
+   ],
+   "hisn": [
+    36,
+    1
+   ],
+   "fn": [
+    [
+     36,
+     1
+    ]
+   ],
+   "tr": "Allâhumma rahmataka arjû, fa lâ takilnî ilâ nafsî tarfata ‘ayn, wa aslih lî sha'nî kullah, lâ ilâha illâ ant.",
+   "fr": "Ô Allah, c'est Ta miséricorde que j'espère : ne me confie pas à moi-même, ne serait-ce que le temps d'un clin d'œil, et arrange toutes mes affaires. Il n'y a de divinité que Toi.",
+   "src": "Abu Dawud 4/324 · Ahmad 5/42 (jugé bon par Al-Albani)"
+  },
+  {
+   "id": "dua-de-yunus",
+   "title": "La doua de Yûnus (Jonas)",
+   "themes": [
+    "angoisse",
+    "pardon",
+    "coran"
+   ],
+   "quran": [
+    {
+     "s": 21,
+     "a": 87,
+     "b": 87
+    }
+   ],
+   "fn": [
+    [
+     36,
+     2
+    ]
+   ],
+   "src": "Coran 21:87 · At-Tirmidhi 5/529 · Al-Hakim 1/505 (authentifié, avec l'accord d'Adh-Dhahabi)",
+   "note": "La doua est la fin du verset : « Lâ ilâha illâ anta subhânaka innî kuntu mina z-zâlimîn »."
+  },
+  {
+   "id": "la-sahla",
+   "title": "Quand une chose est difficile",
+   "themes": [
+    "angoisse"
+   ],
+   "hisn": [
+    44,
+    0
+   ],
+   "fn": [
+    [
+     44,
+     0
+    ]
+   ],
+   "tr": "Allâhumma lâ sahla illâ mâ ja‘altahû sahlâ, wa anta taj‘alu l-hazna idhâ shi'ta sahlâ.",
+   "fr": "Ô Allah, rien n'est facile, sauf ce que Tu as rendu facile, et Tu rends la difficulté facile si Tu le veux.",
+   "src": "Ibn Hibban n° 2427 · Ibn As-Sunni n° 351 (authentifié par Ibn Hajar)"
+  },
+  {
+   "id": "musiba",
+   "title": "Quand un malheur frappe",
+   "themes": [
+    "angoisse"
+   ],
+   "hisn": [
+    54,
+    0
+   ],
+   "fn": [
+    [
+     54,
+     0
+    ]
+   ],
+   "tr": "Innâ lillâhi wa innâ ilayhi râji‘ûn, Allâhumma'jurnî fî musîbatî wa akhlif lî khayran minhâ.",
+   "fr": "Nous appartenons à Allah et c'est vers Lui que nous retournerons. Ô Allah, récompense-moi pour mon épreuve et remplace-la-moi par meilleur qu'elle.",
+   "src": "Muslim 2/632"
+  },
+  {
+   "id": "au-reveil",
+   "title": "Au réveil",
+   "themes": [
+    "sommeil"
+   ],
+   "hisn": [
+    2,
+    0
+   ],
+   "from": "الحَمْدُ لله",
+   "to": "النَشُور",
+   "fn": [
+    [
+     2,
+     2
+    ]
+   ],
+   "tr": "Al-hamdu lillâhi lladhî ahyânâ ba‘da mâ amâtanâ wa ilayhi n-nushûr.",
+   "fr": "Louange à Allah qui nous a rendu la vie après nous avoir fait mourir (le sommeil), et vers Lui est la résurrection.",
+   "src": "Al-Bukhari 11/113 · Muslim 4/2083"
+  },
+  {
+   "id": "bismika-rabbi",
+   "title": "En se couchant : en Ton nom, mon Seigneur",
+   "themes": [
+    "sommeil"
+   ],
+   "hisn": [
+    29,
+    3
+   ],
+   "fn": [
+    [
+     29,
+     4
+    ]
+   ],
+   "tr": "Bismika rabbî wada‘tu janbî, wa bika arfa‘uh, in amsakta nafsî farhamhâ, wa in arsaltahâ fahfazhâ bimâ tahfazu bihî ‘ibâdaka s-sâlihîn.",
+   "fr": "C'est en Ton nom, mon Seigneur, que je pose mon flanc, et c'est par Toi que je le relève. Si Tu retiens mon âme, fais-lui miséricorde, et si Tu la renvoies, protège-la comme Tu protèges Tes serviteurs vertueux.",
+   "src": "Al-Bukhari 11/126 · Muslim 4/2084"
+  },
+  {
+   "id": "qini-adhabak",
+   "title": "Préserve-moi de Ton châtiment",
+   "themes": [
+    "sommeil",
+    "protection"
+   ],
+   "hisn": [
+    29,
+    5
+   ],
+   "from": "اللهم قني",
+   "to": "عبادك",
+   "fn": [
+    [
+     29,
+     7
+    ]
+   ],
+   "tr": "Allâhumma qinî ‘adhâbaka yawma tab‘athu ‘ibâdak. (Trois fois.)",
+   "fr": "Ô Allah, préserve-moi de Ton châtiment le jour où Tu ressusciteras Tes serviteurs. (Trois fois, la main droite sous la joue.)",
+   "src": "Abu Dawud 4/311"
+  },
+  {
+   "id": "bismika-amutu",
+   "title": "En Ton nom je meurs et je vis",
+   "themes": [
+    "sommeil"
+   ],
+   "hisn": [
+    29,
+    6
+   ],
+   "fn": [
+    [
+     29,
+     8
+    ]
+   ],
+   "tr": "Bismika llâhumma amûtu wa ahyâ.",
+   "fr": "C'est en Ton nom, ô Allah, que je meurs et que je vis.",
+   "src": "Al-Bukhari 11/113 · Muslim 4/2083"
+  },
+  {
+   "id": "tasbih-au-coucher",
+   "title": "Au coucher : 33, 33, 34",
+   "themes": [
+    "sommeil"
+   ],
+   "hisn": [
+    29,
+    7
+   ],
+   "fn": [
+    [
+     29,
+     9
+    ]
+   ],
+   "tr": "Subhâna llâh (33 fois), wa l-hamdu lillâh (33 fois), wa llâhu akbar (34 fois).",
+   "fr": "Gloire à Allah (33 fois), louange à Allah (33 fois), Allah est le plus grand (34 fois).",
+   "reward": "C'est meilleur pour toi qu'un serviteur.",
+   "src": "Al-Bukhari 7/71 · Muslim 4/2091"
+  },
+  {
+   "id": "aslamtu-nafsi",
+   "title": "Je me suis soumis à Toi (avant de dormir)",
+   "themes": [
+    "sommeil",
+    "paradis"
+   ],
+   "hisn": [
+    29,
+    12
+   ],
+   "from": "اللهم",
+   "to": "الذي أرسلت",
+   "fn": [
+    [
+     29,
+     14
+    ],
+    [
+     29,
+     15
+    ]
+   ],
+   "tr": "Allâhumma aslamtu nafsî ilayk, wa fawwadtu amrî ilayk, wa alja'tu zahrî ilayk, rahbatan wa raghbatan ilayk, lâ malja'a wa lâ manjâ minka illâ ilayk, âmantu bi kitâbika lladhî anzalt, wa bi nabiyyika lladhî arsalt.",
+   "fr": "Ô Allah, je me suis soumis à Toi, je T'ai confié mon affaire et je me suis adossé à Toi, par crainte et par désir de Toi. Il n'y a de refuge ni de salut contre Toi qu'auprès de Toi. J'ai cru en Ton Livre que Tu as révélé et en Ton Prophète que Tu as envoyé.",
+   "reward": "Si tu meurs (cette nuit-là), tu meurs sur la fitra (la nature originelle).",
+   "src": "Al-Bukhari 11/113 · Muslim 4/2081"
+  },
+  {
+   "id": "fin-de-baqara",
+   "title": "Les deux derniers versets d'Al-Baqara",
+   "themes": [
+    "sommeil",
+    "protection",
+    "coran"
+   ],
+   "quran": [
+    {
+     "s": 2,
+     "a": 285,
+     "b": 286
+    }
+   ],
+   "fn": [
+    [
+     29,
+     2
+    ]
+   ],
+   "src": "Coran 2:285-286 · Al-Bukhari 9/94 · Muslim 1/554",
+   "reward": "Celui qui les récite la nuit, ils lui suffisent."
+  },
+  {
+   "id": "bismillah-repas",
+   "title": "Avant de manger",
+   "themes": [
+    "repas"
+   ],
+   "hisn": [
+    70,
+    0
+   ],
+   "from": "بِسم الله",
+   "to": "في أوله وآخره",
+   "fn": [
+    [
+     70,
+     0
+    ]
+   ],
+   "tr": "Bismi llâh. (Si on a oublié au début : Bismi llâhi fî awwalihî wa âkhirih.)",
+   "fr": "Au nom d'Allah. (Si on a oublié au début, on dit : « Au nom d'Allah, au début et à la fin ».)",
+   "src": "Abu Dawud 3/347 · At-Tirmidhi 4/288"
+  },
+  {
+   "id": "barik-lana",
+   "title": "Bénis-nous ce repas",
+   "themes": [
+    "repas"
+   ],
+   "hisn": [
+    70,
+    1
+   ],
+   "from": "اللهم بارك لنا فيه وأطعمنا",
+   "to": "خيراً منه",
+   "fn": [
+    [
+     70,
+     1
+    ]
+   ],
+   "tr": "Allâhumma bârik lanâ fîhi wa at‘imnâ khayran minh.",
+   "fr": "Ô Allah, bénis-le pour nous et nourris-nous de meilleur que lui.",
+   "src": "At-Tirmidhi 5/506"
+  },
+  {
+   "id": "apres-le-repas",
+   "title": "Après le repas",
+   "themes": [
+    "repas"
+   ],
+   "hisn": [
+    71,
+    0
+   ],
+   "from": "الحمد لله",
+   "to": "ولا قوة",
+   "fn": [
+    [
+     71,
+     0
+    ]
+   ],
+   "tr": "Al-hamdu lillâhi lladhî at‘amanî hâdhâ wa razaqanîhi min ghayri hawlin minnî wa lâ quwwa.",
+   "fr": "Louange à Allah qui m'a nourri de ceci et me l'a accordé, sans force ni puissance de ma part.",
+   "src": "Abu Dawud · At-Tirmidhi · Ibn Majah (voir Sahih At-Tirmidhi 3/159)"
+  },
+  {
+   "id": "hamdan-kathiran",
+   "title": "Une louange abondante (après le repas)",
+   "themes": [
+    "repas"
+   ],
+   "hisn": [
+    71,
+    1
+   ],
+   "fn": [
+    [
+     71,
+     1
+    ]
+   ],
+   "tr": "Al-hamdu lillâhi hamdan kathîran tayyiban mubârakan fîh, ghayra makfiyyin wa lâ muwadda‘in wa lâ mustaghnan ‘anhu rabbanâ.",
+   "fr": "Louange à Allah, une louange abondante, pure et bénie, une louange qui ne s'arrête pas, qu'on ne délaisse pas et dont on ne peut se passer, ô notre Seigneur.",
+   "src": "Al-Bukhari 6/214 · At-Tirmidhi 5/507"
+  },
+  {
+   "id": "sortie-maison",
+   "title": "En sortant de chez soi",
+   "themes": [
+    "maison",
+    "protection"
+   ],
+   "hisn": [
+    11,
+    0
+   ],
+   "fn": [
+    [
+     11,
+     0
+    ]
+   ],
+   "tr": "Bismi llâh, tawakkaltu ‘ala llâh, wa lâ hawla wa lâ quwwata illâ bi llâh.",
+   "fr": "Au nom d'Allah, je place ma confiance en Allah, et il n'y a de force ni de puissance qu'en Allah.",
+   "src": "Abu Dawud 4/325 · At-Tirmidhi 5/490"
+  },
+  {
+   "id": "an-adilla",
+   "title": "En sortant : ne pas égarer ni être égaré",
+   "themes": [
+    "maison"
+   ],
+   "hisn": [
+    11,
+    1
+   ],
+   "fn": [
+    [
+     11,
+     1
+    ]
+   ],
+   "tr": "Allâhumma innî a‘ûdhu bika an adilla aw udall, aw azilla aw uzall, aw azlima aw uzlam, aw ajhala aw yujhala ‘alayy.",
+   "fr": "Ô Allah, je cherche Ta protection contre le fait d'égarer ou d'être égaré, de faire trébucher ou de trébucher, de commettre une injustice ou d'en subir, d'agir sottement ou d'être traité sottement.",
+   "src": "Les auteurs des Sunan (voir Sahih At-Tirmidhi 3/152 et Sahih Ibn Majah 2/336)"
+  },
+  {
+   "id": "entree-maison",
+   "title": "En entrant chez soi",
+   "themes": [
+    "maison",
+    "famille"
+   ],
+   "hisn": [
+    12,
+    0
+   ],
+   "from": "بسم الله ولجنا",
+   "to": "توكلنا",
+   "fn": [
+    [
+     12,
+     0
+    ]
+   ],
+   "tr": "Bismi llâhi walajnâ, wa bismi llâhi kharajnâ, wa ‘alâ rabbinâ tawakkalnâ. (Puis on salue sa famille.)",
+   "fr": "Au nom d'Allah nous entrons, au nom d'Allah nous sortons, et en notre Seigneur nous plaçons notre confiance. (Puis on salue sa famille.)",
+   "reward": "Quand on mentionne Allah en entrant chez soi et au repas, le diable dit aux siens : « Pas de gîte ni de dîner pour vous. »",
+   "src": "Abu Dawud 4/325 (chaîne jugée bonne par Ibn Baz) · Muslim n° 2018"
+  },
+  {
+   "id": "nouveau-vetement",
+   "title": "En s'habillant",
+   "themes": [
+    "maison"
+   ],
+   "hisn": [
+    3,
+    0
+   ],
+   "from": "الحَمْدُ لله",
+   "to": "ولا قُوةٍ",
+   "fn": [
+    [
+     3,
+     0
+    ]
+   ],
+   "tr": "Al-hamdu lillâhi lladhî kasânî hâdha (th-thawba) wa razaqanîhi min ghayri hawlin minnî wa lâ quwwa.",
+   "fr": "Louange à Allah qui m'a vêtu de ceci (ce vêtement) et me l'a accordé, sans force ni puissance de ma part.",
+   "src": "Les auteurs des Sunan sauf An-Nasa'i (voir Irwa' al-ghalil 7/47)"
+  },
+  {
+   "id": "entree-toilettes",
+   "title": "En entrant aux toilettes",
+   "themes": [
+    "maison",
+    "protection"
+   ],
+   "hisn": [
+    7,
+    0
+   ],
+   "from": "اللهُمَّ",
+   "to": "والخبائِثِ",
+   "fn": [
+    [
+     7,
+     0
+    ]
+   ],
+   "tr": "(Bismi llâh.) Allâhumma innî a‘ûdhu bika mina l-khubuthi wa l-khabâ'ith.",
+   "fr": "(Au nom d'Allah.) Ô Allah, je cherche Ta protection contre les démons mâles et femelles.",
+   "src": "Al-Bukhari 1/45 · Muslim 1/283"
+  },
+  {
+   "id": "sortie-toilettes",
+   "title": "En sortant des toilettes",
+   "themes": [
+    "maison",
+    "pardon"
+   ],
+   "hisn": [
+    8,
+    0
+   ],
+   "fn": [
+    [
+     8,
+     0
+    ]
+   ],
+   "tr": "Ghufrânak.",
+   "fr": "(Je demande) Ton pardon.",
+   "src": "Les auteurs des Sunan (voir Zad al-ma'ad 2/387)"
+  },
+  {
+   "id": "monture",
+   "title": "En montant dans un véhicule",
+   "themes": [
+    "voyage"
+   ],
+   "hisn": [
+    96,
+    0
+   ],
+   "fn": [
+    [
+     96,
+     0
+    ]
+   ],
+   "tr": "Bismi llâh, al-hamdu lillâh, subhâna lladhî sakhkhara lanâ hâdhâ wa mâ kunnâ lahû muqrinîn, wa innâ ilâ rabbinâ lamunqalibûn. Al-hamdu lillâh (3 fois), Allâhu akbar (3 fois), subhânaka llâhumma innî zalamtu nafsî faghfir lî, fa innahû lâ yaghfiru dh-dhunûba illâ ant.",
+   "fr": "Au nom d'Allah, louange à Allah. Gloire à Celui qui a mis ceci à notre service, alors que nous n'en étions pas capables, et c'est vers notre Seigneur que nous retournerons. Louange à Allah (3 fois), Allah est le plus grand (3 fois). Gloire à Toi, ô Allah, je me suis fait du tort à moi-même, pardonne-moi donc, car nul ne pardonne les péchés à part Toi.",
+   "src": "Abu Dawud 3/34 · At-Tirmidhi 5/501"
+  },
+  {
+   "id": "dua-du-voyage",
+   "title": "La doua du voyage",
+   "themes": [
+    "voyage",
+    "famille"
+   ],
+   "hisn": [
+    97,
+    0
+   ],
+   "from": "الله أكبر",
+   "to": "في المال والأهل",
+   "fn": [
+    [
+     97,
+     0
+    ]
+   ],
+   "tr": "Allâhu akbar (3 fois), subhâna lladhî sakhkhara lanâ hâdhâ wa mâ kunnâ lahû muqrinîn, wa innâ ilâ rabbinâ lamunqalibûn. Allâhumma innâ nas'aluka fî safarinâ hâdha l-birra wa t-taqwâ, wa mina l-‘amali mâ tardâ. Allâhumma hawwin ‘alaynâ safaranâ hâdhâ wa twi ‘annâ bu‘dah. Allâhumma anta s-sâhibu fi s-safar, wa l-khalîfatu fi l-ahl. Allâhumma innî a‘ûdhu bika min wa‘thâ'i s-safar, wa ka'âbati l-manzar, wa sû'i l-munqalabi fi l-mâli wa l-ahl.",
+   "fr": "Allah est le plus grand (3 fois). Gloire à Celui qui a mis ceci à notre service, alors que nous n'en étions pas capables, et c'est vers notre Seigneur que nous retournerons. Ô Allah, nous Te demandons dans ce voyage la bonté et la piété, et des actes qui Te plaisent. Ô Allah, facilite-nous ce voyage et raccourcis-en pour nous la distance. Ô Allah, Tu es le Compagnon pendant le voyage et Celui qui veille sur la famille. Ô Allah, je cherche Ta protection contre les fatigues du voyage, les spectacles affligeants et un mauvais retour, dans les biens et la famille. (Au retour, on ajoute : « Âyibûna, tâ'ibûna, ‘âbidûna, li rabbinâ hâmidûn » : de retour, repentants, adorant et louant notre Seigneur.)",
+   "src": "Muslim 2/978"
+  },
+  {
+   "id": "entree-ville",
+   "title": "En arrivant dans une ville",
+   "themes": [
+    "voyage",
+    "protection"
+   ],
+   "hisn": [
+    98,
+    0
+   ],
+   "fn": [
+    [
+     98,
+     0
+    ]
+   ],
+   "tr": "Allâhumma rabba s-samâwâti s-sab‘i wa mâ azlalna, wa rabba l-aradîna s-sab‘i wa mâ aqlalna, wa rabba sh-shayâtîni wa mâ adlalna, wa rabba r-riyâhi wa mâ dharayna, as'aluka khayra hâdhihi l-qaryati wa khayra ahlihâ wa khayra mâ fîhâ, wa a‘ûdhu bika min sharrihâ wa sharri ahlihâ wa sharri mâ fîhâ.",
+   "fr": "Ô Allah, Seigneur des sept cieux et de ce qu'ils couvrent, Seigneur des sept terres et de ce qu'elles portent, Seigneur des démons et de ceux qu'ils égarent, Seigneur des vents et de ce qu'ils dispersent : je Te demande le bien de cette ville, le bien de ses habitants et le bien de ce qu'elle contient, et je cherche Ta protection contre son mal, le mal de ses habitants et le mal de ce qu'elle contient.",
+   "src": "Al-Hakim 2/100 (authentifié, avec l'accord d'Adh-Dhahabi) · Ibn As-Sunni n° 524"
+  },
+  {
+   "id": "douleur",
+   "title": "Quand on ressent une douleur",
+   "themes": [
+    "maladie"
+   ],
+   "hisn": [
+    125,
+    0
+   ],
+   "from": "أعوذ بالله وقدرته",
+   "to": "وأحاذر",
+   "fn": [
+    [
+     125,
+     0
+    ]
+   ],
+   "tr": "(Bismi llâh, 3 fois, la main sur l'endroit douloureux, puis 7 fois :) A‘ûdhu bi llâhi wa qudratihî min sharri mâ ajidu wa uhâdhir.",
+   "fr": "(Pose la main sur l'endroit qui te fait mal et dis « Au nom d'Allah » trois fois, puis sept fois :) Je cherche refuge auprès d'Allah et de Sa puissance contre le mal que je ressens et que je redoute.",
+   "src": "Muslim 4/1728"
+  },
+  {
+   "id": "visite-malade",
+   "title": "En visitant un malade",
+   "themes": [
+    "maladie"
+   ],
+   "hisn": [
+    50,
+    0
+   ],
+   "fn": [
+    [
+     50,
+     0
+    ]
+   ],
+   "tr": "Lâ ba'sa, tahûrun in shâ'a llâh.",
+   "fr": "Ce n'est rien : c'est une purification, si Allah le veut.",
+   "src": "Al-Bukhari 10/118"
+  },
+  {
+   "id": "guerison-7",
+   "title": "Pour la guérison d'un malade (7 fois)",
+   "themes": [
+    "maladie",
+    "famille"
+   ],
+   "hisn": [
+    50,
+    1
+   ],
+   "from": "أسأل الله",
+   "to": "أن يشفيك",
+   "fn": [
+    [
+     50,
+     1
+    ]
+   ],
+   "tr": "As'alu llâha l-‘azîma rabba l-‘arshi l-‘azîmi an yashfiyak. (7 fois.)",
+   "fr": "Je demande à Allah l'Immense, Seigneur du Trône immense, de te guérir. (Sept fois.)",
+   "reward": "Tout musulman qui rend visite à un malade dont l'heure n'est pas venue et dit cela sept fois : le malade est guéri.",
+   "src": "At-Tirmidhi · Abu Dawud (voir Sahih At-Tirmidhi 2/210)"
+  },
+  {
+   "id": "protection-enfants",
+   "title": "Pour protéger les enfants",
+   "themes": [
+    "famille",
+    "protection"
+   ],
+   "hisn": [
+    49,
+    0
+   ],
+   "from": "أعيذكما",
+   "to": "لامة",
+   "fn": [
+    [
+     49,
+     0
+    ]
+   ],
+   "tr": "U‘îdhukumâ bi kalimâti llâhi t-tâmmati min kulli shaytânin wa hâmmatin, wa min kulli ‘aynin lâmma.",
+   "fr": "Je vous place sous la protection des paroles parfaites d'Allah contre tout démon, toute bête nuisible et tout mauvais œil. (Le Prophète ﷺ le disait pour Al-Hasan et Al-Husayn ; pour un seul enfant : « U‘îdhuka ».)",
+   "src": "Al-Bukhari 4/119"
+  },
+  {
+   "id": "rabbi-rhamhuma",
+   "title": "Pour ses parents",
+   "themes": [
+    "famille",
+    "coran"
+   ],
+   "quran": [
+    {
+     "s": 17,
+     "a": 24,
+     "b": 24
+    }
+   ],
+   "src": "Coran 17:24",
+   "note": "La doua est la fin du verset : « Rabbi rhamhumâ kamâ rabbayânî saghîrâ »."
+  },
+  {
+   "id": "dua-d-ibrahim",
+   "title": "La doua d'Ibrahim pour sa descendance",
+   "themes": [
+    "famille",
+    "coran"
+   ],
+   "quran": [
+    {
+     "s": 14,
+     "a": 40,
+     "b": 41
+    }
+   ],
+   "src": "Coran 14:40-41"
+  },
+  {
+   "id": "qurrata-ayun",
+   "title": "Une famille qui réjouit le cœur",
+   "themes": [
+    "famille",
+    "coran"
+   ],
+   "quran": [
+    {
+     "s": 25,
+     "a": 74,
+     "b": 74
+    }
+   ],
+   "src": "Coran 25:74"
+  },
+  {
+   "id": "rabbana-atina",
+   "title": "Rabbanâ âtinâ (ici-bas et dans l'au-delà)",
+   "themes": [
+    "coran",
+    "paradis"
+   ],
+   "quran": [
+    {
+     "s": 2,
+     "a": 201,
+     "b": 201
+    }
+   ],
+   "src": "Coran 2:201"
+  },
+  {
+   "id": "la-tuzigh-qulubana",
+   "title": "Ne laisse pas dévier nos cœurs",
+   "themes": [
+    "coran"
+   ],
+   "quran": [
+    {
+     "s": 3,
+     "a": 8,
+     "b": 8
+    }
+   ],
+   "src": "Coran 3:8"
+  },
+  {
+   "id": "dua-d-adam",
+   "title": "La doua d'Adam et Hawwa",
+   "themes": [
+    "coran",
+    "pardon"
+   ],
+   "quran": [
+    {
+     "s": 7,
+     "a": 23,
+     "b": 23
+    }
+   ],
+   "src": "Coran 7:23"
+  },
+  {
+   "id": "rabbi-zidni-ilma",
+   "title": "Seigneur, accrois ma science",
+   "themes": [
+    "coran"
+   ],
+   "quran": [
+    {
+     "s": 20,
+     "a": 114,
+     "b": 114
+    }
+   ],
+   "src": "Coran 20:114",
+   "note": "La doua se trouve à la fin du verset : « Rabbi zidnî ‘ilmâ »."
+  },
+  {
+   "id": "faghfir-lana-dhunubana",
+   "title": "Pardonne-nous nos péchés",
+   "themes": [
+    "coran",
+    "pardon"
+   ],
+   "quran": [
+    {
+     "s": 3,
+     "a": 193,
+     "b": 193
+    }
+   ],
+   "src": "Coran 3:193"
+  }
+ ]
+}
