@@ -5,7 +5,7 @@ import { $, esc, icon, toast, vibrate, openSheet, closeSheets } from './ui.js';
 import { getUpcoming } from './calendar.js';
 import * as P from './planner.js';
 import { ritualHints } from './qdata.js';
-import { dueDuas, duaById } from './ddata.js';
+import { dueDuas, duaById, dstate } from './ddata.js';
 
 export const TYPES = {
   eni: { label: 'Jour ENI', short: 'ENI', emoji: '🎓', hint: 'Plus d\'énergie : une vraie session sur tes objectifs' },
@@ -136,7 +136,7 @@ function candidates(iso, type) {
     const qh = /coran/i.test(r.title) ? ritualHints() : null;
     const rev = alt && qh?.revision;
     out.push({ src: 'r:' + r.id, kind: 'routine', title: rev ? rev.title : alt ? rt.alt.title : r.title, step: rev ? rev.step : alt ? rt.alt.step : qh ? qh.readStep : rt.step || '', minutes: rt.minutes || 15, moment: 'time', time: rt.time || r.time || '21:00',
-      why: alt ? 'pour garder ce que tu sais déjà' : `ta routine${g ? ' · ' + g.title : ''}`, routineId: r.id, goalId: r.goalId || null, score: 70, quran: !!qh });
+      why: alt ? 'pour garder ce que tu sais déjà' : `ta routine${g ? ' · ' + g.title : ''}`, routineId: r.id, goalId: r.goalId || null, score: r.id === dstate().routines?.soir ? 30 : 70, quran: !!qh });
   }
   // Objectifs de la Vision
   for (const g of state.goals) {
@@ -167,7 +167,7 @@ function candidates(iso, type) {
   }
   // Douas : une révision due ce jour-là (doua apprise dans la section Douas)
   const dd = dueDuas().find(x => x.due <= iso && duaById(x.id));
-  if (dd) out.push({ src: 'd:rev', kind: 'dua', title: `🤲 Réviser ${duaById(dd.id).title}`, step: 'La réciter de mémoire, puis noter', minutes: 5, moment: 'time', time: '22:25', why: 'pour garder ce que tu sais déjà', score: 60 });
+  if (dd) out.push({ src: 'd:rev', kind: 'dua', title: `🤲 Réviser ${duaById(dd.id).title}`, step: 'La réciter de mémoire, puis noter', minutes: 5, moment: 'time', time: '22:25', why: 'pour garder ce que tu sais déjà', score: 35 });
   // Propositions personnelles
   for (const c of rs.custom) {
     if (!c.on || !c.types?.includes(type)) continue;
@@ -242,7 +242,9 @@ export function decline(iso, p) {
 // Routine du soir à faire maintenant (lecture…) : tâche du jour liée à la routine, puis focus
 function eveningRoutine() {
   const type = detectType(todayIso());
-  return state.routines.find(r => r.ritual?.on && r.ritual.types?.includes(type) && toMin(r.ritual.time || r.time || '00:00') >= 20 * 60);
+  const ok = (r) => r.ritual?.on && r.ritual.types?.includes(type) && toMin(r.ritual.time || r.time || '00:00') >= 20 * 60;
+  // La lecture du Coran passe avant les adhkar du soir
+  return state.routines.find(r => ok(r) && r.id !== dstate().routines?.soir) || state.routines.find(ok);
 }
 export function readNowTask() {
   const r = eveningRoutine(); if (!r) return null;

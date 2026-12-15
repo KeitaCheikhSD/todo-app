@@ -25,7 +25,9 @@ export const adhkar = (when) => (DATA?.duas || []).filter(d => d.adhkar && (d.ad
 
 // ---------- Routines des adhkar (créées une seule fois) ----------
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
-export function initDuas() {
+export function initDuas(onLoaded) {
+  // Le fichier est chargé dès le démarrage : le rituel et le widget en ont besoin
+  loadDuas().then(() => onLoaded?.()).catch(() => {});
   const d = dstate();
   if (d.seeded) return;
   const base = { freq: 'daily', days: ALL_DAYS, weekday: 1, monthDay: 1, goalId: null, log: {}, createdAt: Date.now() };
@@ -40,7 +42,7 @@ export function initDuas() {
 
 // Heure des adhkar du matin selon le type de journée choisi la veille dans le rituel
 const MORNING = { work: '06:40', eni: '07:30', weekend: '09:00', free: '09:00' };
-export const morningTime = (iso) => MORNING[state.ritualLog?.[iso]?.type] || '07:30';
+export const morningTime = (iso, type = state.ritualLog?.[iso]?.type) => MORNING[type] || '07:30';
 
 // ---------- Compteur des adhkar ----------
 const logOf = (iso, when) => ((dstate().adhkarLog[iso] ||= {})[when] ||= {});

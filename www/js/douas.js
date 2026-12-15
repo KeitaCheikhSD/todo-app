@@ -33,6 +33,8 @@ function sunnaHtml(d, { masked = false } = {}) {
     ${p.showFr && !masked ? `<div class="qv-fr d-fr">${esc(d.fr)}</div><div class="d-warn">⚠ Traduction à vérifier</div>` : ''}`;
 }
 const textHtml = (d, o) => d.quran ? quranHtml(d, o) : sunnaHtml(d, o);
+// Le soir, certaines formules changent (Asbahnâ → Amsaynâ) : la version du soir est affichée en premier
+const soirHtml = (d) => `<div class="d-soir"><b>🌙 Le soir, on dit :</b><div class="qv-ar">${esc(d.soir.ar)}</div>${D.dstate().prefs.showTr ? `<div class="qv-tr d-tr">${esc(d.soir.tr)}</div>` : ''}<div class="d-meta">Formule du matin ci-dessous, pour la suite :</div></div>`;
 
 // ---------- Page ----------
 export async function renderDouas(main) {
@@ -65,6 +67,7 @@ async function renderAdhkar() {
     const c = D.dhikrCount(d.id, when);
     if (c.done) { cards.push(`<button class="dk done" data-dk="${d.id}"><span class="dk-title">✓ ${esc(d.title)}</span><span class="dk-count">${c.n} / ${c.count}</span></button>`); continue; }
     cards.push(`<div class="dk" data-dk="${d.id}" role="button"><div class="dk-head"><span class="dk-title">${esc(d.title)}</span><span class="dk-count">${c.n} / ${c.count}</span></div>
+      ${when === 'soir' && d.soir ? soirHtml(d) : ''}
       ${await textHtml(d, { withFr: false })}
       <div class="dk-foot">${d.reward ? `<span>⭐ ${esc(d.reward)}</span>` : '<span></span>'}<button class="chip sm" data-d-open="${d.id}">Fiche</button></div></div>`);
   }
@@ -110,6 +113,7 @@ export async function openDua(id) {
     <div class="sheet-title">${esc(d.title)}</div>
     <div class="d-prefs"><button class="chip sm ${p.showTr ? 'active' : ''}" data-d-pref="showTr">Phon.</button><button class="chip sm ${p.showFr ? 'active' : ''}" data-d-pref="showFr">Fr</button>${d.adhkar ? `<span class="d-meta">Adhkar du ${d.adhkar.when === 'both' ? 'matin et du soir' : d.adhkar.when} · ${d.adhkar.count}×</span>` : ''}</div>
     <div class="qv">${await textHtml(d)}</div>
+    ${d.soir ? `<div class="qv">${soirHtml(d).replace('Formule du matin ci-dessous, pour la suite :', 'Le reste de la formule est identique.')}</div>` : ''}
     ${d.note ? `<div class="d-note">${esc(d.note)}</div>` : ''}
     ${d.reward ? `<div class="d-reward"><b>Récompense :</b> ${esc(d.reward)}</div>` : ''}
     <div class="d-src">Source : ${esc(d.src)}</div>

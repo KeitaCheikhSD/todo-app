@@ -154,6 +154,19 @@
    "adhkar": {
     "when": "both",
     "count": 1
+   },
+   "soir": {
+    "fn": [
+     [
+      28,
+      3
+     ],
+     [
+      28,
+      4
+     ]
+    ],
+    "tr": "Amsaynâ wa amsa l-mulku lillâh… Rabbi as'aluka khayra mâ fî hâdhihi l-laylati wa khayra mâ ba‘dahâ, wa a‘ûdhu bika min sharri mâ fî hâdhihi l-laylati wa sharri mâ ba‘dahâ."
    }
   },
   {
@@ -180,6 +193,15 @@
    "adhkar": {
     "when": "both",
     "count": 1
+   },
+   "soir": {
+    "fn": [
+     [
+      28,
+      6
+     ]
+    ],
+    "tr": "Allâhumma bika amsaynâ, wa bika asbahnâ, wa bika nahyâ, wa bika namûtu, wa ilayka l-masîr."
    }
   },
   {
@@ -233,6 +255,15 @@
    "adhkar": {
     "when": "both",
     "count": 4
+   },
+   "soir": {
+    "fn": [
+     [
+      28,
+      10
+     ]
+    ],
+    "tr": "Allâhumma innî amsaytu… (la suite est identique)"
    }
   },
   {
@@ -260,6 +291,15 @@
    "adhkar": {
     "when": "both",
     "count": 1
+   },
+   "soir": {
+    "fn": [
+     [
+      28,
+      12
+     ]
+    ],
+    "tr": "Allâhumma mâ amsâ bî… (la suite est identique)"
    }
   },
   {
@@ -472,6 +512,19 @@
    "adhkar": {
     "when": "both",
     "count": 1
+   },
+   "soir": {
+    "fn": [
+     [
+      28,
+      21
+     ],
+     [
+      28,
+      22
+     ]
+    ],
+    "tr": "Amsaynâ wa amsa l-mulku lillâhi rabbi l-‘âlamîn. Allâhumma innî as'aluka khayra hâdhihi l-layla : fathahâ, wa nasrahâ, wa nûrahâ, wa barakatahâ, wa hudâhâ, wa a‘ûdhu bika min sharri mâ fîhâ wa sharri mâ ba‘dahâ."
    }
   },
   {
@@ -498,6 +551,15 @@
    "adhkar": {
     "when": "both",
     "count": 1
+   },
+   "soir": {
+    "fn": [
+     [
+      28,
+      24
+     ]
+    ],
+    "tr": "Amsaynâ ‘alâ fitrati l-islâm… (la suite est identique)"
    }
   },
   {

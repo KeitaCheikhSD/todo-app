@@ -51,7 +51,7 @@ test('morning_time', async () => {
   const r = await mods(p, async () => {
     const S = await import('./js/store.js'); const D = await import('./js/ddata.js');
     S.state.ritualLog = { '2027-01-04': { type: 'work' }, '2027-01-05': { type: 'eni' }, '2027-01-09': { type: 'weekend' }, '2027-01-10': { type: 'free' } };
-    return ['2027-01-04', '2027-01-05', '2027-01-09', '2027-01-10', '2027-01-06'].map(D.morningTime);
+    return ['2027-01-04', '2027-01-05', '2027-01-09', '2027-01-10', '2027-01-06'].map(iso => D.morningTime(iso));
   });
   eq(r, ['06:40', '07:30', '09:00', '09:00', '07:30']);
   await p.context().close();
@@ -248,11 +248,68 @@ test('widget_dua', async () => {
     const N = await import('./js/native.js'); const D = await import('./js/ddata.js'); await D.loadDuas();
     N.updateWidget(); await new Promise(r => setTimeout(r, 50));
     const w = JSON.parse(window.__prefs.widget_data);
-    return { t: w.dua?.t, expected: D.duaOfDay().title, l: (w.dua?.l || '').length };
+    return { t: w.dua?.t, expected: D.duaOfDay().title, l: (w.dua?.l || '').length, warn: (w.dua?.l || '').includes('à vérifier') };
   });
   await b.close();
   ok(r.t && r.t === r.expected, `widget : ${r.t} / ${r.expected}`);
-  ok(r.l > 0 && r.l <= 61, 'extrait de traduction : ' + r.l);
+  ok(r.l > 0 && r.l <= 80, 'extrait de traduction : ' + r.l);
+  ok(r.warn, 'mention « à vérifier » sur le widget');
+});
+
+// ---------- Corrections après relecture ----------
+const AI_GOAL = { id: 'gAI', title: 'Devenir AI engineer', horizon: 'long', steps: [], done: false, createdAt: Date.now(), ritual: { on: true, slots: [{ types: ['eni', 'work'], minutes: 40, moment: 'evening', time: '19:30', freq: 'each', label: '🤖 Session AI engineer' }] } };
+const QURAN_R = { id: 'rQ', title: '📖 Lire le Coran', freq: 'daily', days: [0, 1, 2, 3, 4, 5, 6], weekday: 1, monthDay: 1, time: null, reminder: false, goalId: null, log: {}, createdAt: Date.now(), ritual: { on: true, types: ['work', 'eni', 'weekend', 'free'], minutes: 12, time: '22:05' } };
+test('priorite_ia_preservee', async () => {
+  const p = await open({ now: NIGHT });
+  const r = await p.evaluate(async ([g, q]) => {
+    const S = await import('./js/store.js'); const Rt = await import('./js/ritual.js'); const D = await import('./js/ddata.js'); await D.loadDuas();
+    S.state.goals.push(g); S.state.routines.push(q);
+    D.setWeek('la-hawla'); D.markLearned('la-hawla'); S.state.duas.mem['la-hawla'].last = '2027-01-02';
+    const iso = Rt.tomorrowIso(), out = {};
+    for (const type of ['eni', 'work']) { S.state.ritualLog = { [iso]: { type, checked: [], answers: {}, done: false } }; out[type] = Rt.proposals(iso).list.map(c => c.title); }
+    return out;
+  }, [AI_GOAL, QURAN_R]);
+  ok(r.eni.includes('🤖 Session AI engineer'), 'ENI : ' + r.eni.join(', '));
+  ok(!r.work.includes('🌙 Adhkar du soir') && !r.work.some(t => t.startsWith('🤲')), 'entreprise : ' + r.work.join(', '));
+  await p.context().close();
+});
+test('notif_matin_type_detecte', async () => {
+  const p = await open({ now: '2027-01-08T20:00:00' }); // vendredi soir → samedi
+  const r = await p.evaluate(async () => {
+    const S = await import('./js/store.js'); const N = await import('./js/native.js'); const D = await import('./js/ddata.js');
+    S.state.ritualLog = {};
+    const n = N.buildNotifications().find(x => x.extra?.kind === 'routine' && x.extra.id === D.dstate().routines.matin && x.extra.period === '2027-01-09');
+    return n && n.schedule.at.toTimeString().slice(0, 5);
+  });
+  eq(r, '09:00', 'samedi sans type choisi');
+  await p.context().close();
+});
+test('notif_matin_heure_perso', async () => {
+  const p = await open({ now: '2027-01-04T20:00:00' });
+  const r = await p.evaluate(async () => {
+    const S = await import('./js/store.js'); const N = await import('./js/native.js'); const D = await import('./js/ddata.js');
+    S.state.routines.find(x => x.id === D.dstate().routines.matin).time = '08:00';
+    S.state.ritualLog = { '2027-01-05': { type: 'work', checked: [], answers: {}, done: true } };
+    const n = N.buildNotifications().find(x => x.extra?.kind === 'routine' && x.extra.id === D.dstate().routines.matin && x.extra.period === '2027-01-05');
+    return n && n.schedule.at.toTimeString().slice(0, 5);
+  });
+  eq(r, '08:00', 'heure choisie par l\'utilisateur');
+  await p.context().close();
+});
+test('adhkar_soir_formulation', async () => {
+  const p = await open({ now: '2027-01-04T21:00:00' }); await goDouas(p);
+  await p.click('[data-d-tab="adhkar"]'); await p.click('[data-d-when="soir"]'); await p.waitForSelector('[data-dk="asbahna-al-mulk"]');
+  const t = await p.textContent('[data-dk="asbahna-al-mulk"]');
+  ok(t.includes('أمسينا') && t.includes('Amsaynâ'), 'formulation du soir visible');
+  await p.context().close();
+});
+test('rituel_revision_demarrage_a_froid', async () => {
+  const p = await open({ now: NIGHT });
+  await p.evaluate(async () => { const S = await import('./js/store.js'); S.state.duas.mem['la-hawla'] = { status: 'known', last: '2027-01-01', interval: 3, ease: 2.2 }; S.save(); });
+  await p.reload(); await p.waitForTimeout(800);
+  const r = await p.evaluate(async () => { const Rt = await import('./js/ritual.js'); const iso = Rt.tomorrowIso(); const x = Rt.proposals(iso); return [...x.list, ...x.waiting].map(c => c.title); });
+  ok(r.includes('🤲 Réviser Un trésor du Paradis'), 'sans ouvrir la page Douas : ' + r.join(', '));
+  await p.context().close();
 });
 
 if (require.main === module) run();

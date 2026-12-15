@@ -224,7 +224,7 @@ function onMainClick(e) {
 
 function init() {
   Tr.purgeTrash();
-  initDuas();
+  initDuas(() => render());
   Dc.initDouasUI(() => { if (page === 'douas') render(); });
   Qc.initCoran(() => { if (page === 'coran') render(); });
   T.initTasks(render, (t) => { F.startFocus(t.id); go('focus'); });

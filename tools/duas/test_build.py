@@ -77,6 +77,8 @@ def test_couverture():
     assert 'paradis' in sayyid['themes'] and 'البخاري 7/150' in sayyid['srcAr']
     assert sum(1 for d in out['duas'] if d['adhkar'] and d['adhkar']['when'] in ('matin', 'both')) >= 15
     assert sum(1 for d in out['duas'] if d['adhkar'] and d['adhkar']['when'] in ('soir', 'both')) >= 15
+    soirs = [d for d in out['duas'] if d.get('soir')]
+    assert len(soirs) == 6 and all('أمس' in d['soir']['ar'] for d in soirs)
 
 
 if __name__ == '__main__':

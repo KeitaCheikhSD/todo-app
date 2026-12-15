@@ -38,11 +38,17 @@ def build(src_path, select_path):
             src_ar = ' · '.join(hisn[keys[a]]['footnote'][b].strip() for a, b in s.get('fn', []))
         except (IndexError, KeyError):
             raise ValueError(f'{did} : note de source introuvable')
+        soir = None
+        if s.get('soir'):
+            # Formulation du soir : dans les notes du livre, après « وإذا أمسى قال : »
+            parts = [clean(hisn[keys[a]]['footnote'][b]) for a, b in s['soir']['fn']]
+            if not all(':' in t and 'أمسى' in t for t in parts): raise ValueError(f'{did} : note du soir introuvable')
+            soir = {'ar': ' … '.join(t.split(':', 1)[1].strip() for t in parts), 'tr': s['soir']['tr']}
         duas.append({
             'id': did, 'title': s['title'], 'themes': s['themes'],
             'ar': ar, 'tr': s.get('tr'), 'fr': s.get('fr'), 'reward': s.get('reward'), 'note': s.get('note'),
             'src': s['src'], 'srcAr': src_ar,
-            'quran': s.get('quran'), 'adhkar': s.get('adhkar'),
+            'quran': s.get('quran'), 'adhkar': s.get('adhkar'), 'soir': soir,
         })
     return {'version': 1, 'themes': sel['themes'], 'duas': duas}
 

@@ -1,6 +1,7 @@
 // Tout ce qui touche à Android : notifications, widget, partage de fichiers
 import { getUpcoming } from './calendar.js';
 import { dstate, morningTime, duaOfDay, loadDuas } from './ddata.js';
+import { detectType } from './ritual.js';
 import { state, save, nextId, parseDay, addDays, isoDay, todayIso, routineAppliesOn, periodKey, HORIZONS } from './store.js';
 
 const P = window.Capacitor?.Plugins || {};
@@ -79,7 +80,9 @@ export function buildNotifications() {
       if (r.log[periodKey(r, d)]) continue;
       if (state.tasks.some(t => t.routineId === r.id && t.plan?.day === isoDay(d))) continue; // déjà prévu via le rituel
       // Adhkar du matin : l'heure dépend du type de journée choisi la veille dans le rituel
-      const when = at(isoDay(d), r.id === dstate().routines.matin ? morningTime(isoDay(d)) : r.time);
+      // (seulement tant que l'utilisateur n'a pas changé l'heure de la routine)
+      const auto = r.id === dstate().routines.matin && r.time === '07:30';
+      const when = at(isoDay(d), auto ? morningTime(isoDay(d), detectType(isoDay(d))) : r.time);
       if (when <= now) continue;
       out.push({ id: ROUTINE_BASE + r.nid * 20 + i, title: '🔁 ' + r.title, body: 'Routine du jour', schedule: { at: when, allowWhileIdle: true }, actionTypeId: 'ROUTINE', extra: { kind: 'routine', id: r.id, period: periodKey(r, d) }, smallIcon: 'ic_stat_notify' });
     }
@@ -196,7 +199,7 @@ export function updateWidget() {
   const events = getUpcoming().slice(0, 80).map(e => ({ t: e.title, d: e.startDay, e: e.endDay, h: e.allDay ? '' : new Date(e.start).toTimeString().slice(0, 5) }));
   const dd = duaOfDay();
   if (!dd) loadDuas().then(() => duaOfDay() && updateWidget()).catch(() => {});
-  const dua = dd ? { t: dd.title, l: dd.fr ? (dd.fr.length > 60 ? dd.fr.slice(0, 59).trimEnd() + '…' : dd.fr) : dd.src } : null;
+  const dua = dd ? { t: dd.title, l: dd.fr ? (dd.fr.length > 50 ? dd.fr.slice(0, 49).trimEnd() + '…' : dd.fr) + ' (⚠ trad. à vérifier)' : dd.src } : null;
   P.Preferences.set({ key: 'widget_data', value: JSON.stringify({ tasks, routines, events, dua }) }).catch(() => {});
 }
 
