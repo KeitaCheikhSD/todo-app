@@ -68,7 +68,6 @@ function render() {
 
 function go(p) {
   if (p === 'coach-plan') { C.openPlanImport(); p = 'coach'; }
-  if (page === 'coran' && p !== 'coran') Qc.stopAudio();
   if (p === 'coran-read') { Qc.openReading(); p = 'coran'; }
   page = p; closeDrawer(); render(); window.scrollTo({ top: 0 });
 }

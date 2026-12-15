@@ -2,74 +2,93 @@
 import { state, save, todayIso, isoDay, addDays, parseDay } from './store.js';
 import { $, esc, toast, vibrate, openSheet, closeSheets } from './ui.js';
 import * as Q from './qdata.js';
+import * as A from './qplayer.js';
 
 let tab = 'read', rerender = () => {}, viewPage = null, session = null, filter = 'all', search = '', setupSel = null, dlFr = null, dlAudio = {};
 const AR_DIGITS = (n) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const ready = () => !!Q.meta();
 
-// ---------- Lecteur audio ----------
-const audio = new Audio();
-audio.preload = 'auto';
-let play = { list: [], i: 0, reps: 1, rep: 0, srcs: [], si: 0, onEnd: null, playing: false };
-const curVerse = () => play.playing ? play.list[play.i] : null;
-async function startAt() {
-  const [s, a] = play.list[play.i];
-  play.srcs = await Q.audioSrc(s, a); play.si = 0;
-  audio.src = play.srcs[0];
-  try { await audio.play(); play.playing = true; } catch { /* l'erreur est gérée par onerror */ }
-  mediaSession(s, a);
-  highlight();
-}
-audio.onerror = () => {
-  if (!play.playing && !play.list.length) return;
-  if (++play.si < play.srcs.length) { audio.src = play.srcs[play.si]; audio.play().catch(() => {}); return; }
-  stopAudio(); toast('Audio indisponible : vérifie ta connexion');
-};
-audio.onended = () => {
-  if (++play.rep < play.reps) { audio.currentTime = 0; audio.play(); return; }
-  play.rep = 0;
-  if (play.i + 1 < play.list.length) { play.i++; const [s, a] = play.list[play.i]; if (tab === 'read' && !session && Q.pageOf(s, a) !== viewPage) { viewPage = Q.pageOf(s, a); rerender(); } startAt(); }
-  else { const cb = play.onEnd; stopAudio(); cb?.(); }
-};
-function playList(list, { reps = 1, onEnd = null } = {}) {
-  play = { list, i: 0, reps, rep: 0, srcs: [], si: 0, onEnd, playing: true };
-  startAt(); renderPlayer();
-}
-export function stopAudio() { audio.pause(); play.playing = false; play.list = []; highlight(); renderPlayer(); }
-function togglePause() {
-  if (!play.list.length) return;
-  if (audio.paused) { audio.play(); play.playing = true; } else { audio.pause(); play.playing = false; }
-  renderPlayer();
-}
-function mediaSession(s, a) {
-  try {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: `${Q.surah(s).tr} · verset ${a}`, artist: 'Mahmoud Khalil Al-Husary', album: 'Coran' });
-    navigator.mediaSession.setActionHandler('pause', togglePause); navigator.mediaSession.setActionHandler('play', togglePause);
-    navigator.mediaSession.setActionHandler('nexttrack', () => skip(1)); navigator.mediaSession.setActionHandler('previoustrack', () => skip(-1));
-  } catch {}
-}
-function skip(d) { if (!play.list.length) return; play.i = Math.max(0, Math.min(play.list.length - 1, play.i + d)); play.rep = 0; startAt(); }
-// Liste continue à partir d'un verset (jusqu'à la fin du Coran)
-function fromVerse(s, a, max = 400) {
-  const out = []; let S = s, A = a;
-  while (out.length < max && S <= 114) { out.push([S, A]); if (++A > Q.surah(S).v) { S++; A = 1; } }
-  return out;
-}
+// ---------- Lecteur audio (moteur dans qplayer.js) ----------
+export const stopAudio = () => A.stop();
 function highlight() {
   document.querySelectorAll('.qv.playing').forEach(el => el.classList.remove('playing'));
-  const c = curVerse(); if (!c) return;
-  const el = document.querySelector(`.qv[data-v="${c[0]}:${c[1]}"]`);
-  if (el) { el.classList.add('playing'); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-  renderPlayer();
+  const c = A.current(); renderPlayer(); if (!c) return;
+  for (const [s, a] of (c.phase === 'pause' ? [] : [[c.s, c.a]])) {
+    const el = document.querySelector(`.qv[data-v="${s}:${a}"]`);
+    if (el) { el.classList.add('playing'); if (document.visibilityState === 'visible') el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
 }
+let lastPageFollow = null;
+A.onChange(() => {
+  const c = A.current();
+  // En lecture continue, la page suit la récitation
+  if (c && tab === 'read' && !session && Q.meta() && document.visibilityState === 'visible') {
+    const p = Q.pageOf(c.s, c.a);
+    if (p !== viewPage && lastPageFollow !== p) { lastPageFollow = p; viewPage = p; rerender(); return; }
+  }
+  highlight();
+});
+A.onFail(() => toast('Audio indisponible : vérifie ta connexion'));
 function renderPlayer() {
   const bar = $('qPlayer'); if (!bar) return;
-  const c = play.list[play.i];
-  bar.hidden = !play.list.length;
-  if (!c) return;
-  bar.querySelector('[data-qp-label]').textContent = `${Q.surah(c[0]).tr} · ${c[1]}${play.reps > 1 ? ` · ${play.rep + 1}/${play.reps}` : ''}`;
-  bar.querySelector('[data-qp-toggle]').textContent = audio.paused ? '▶' : '⏸';
+  const c = A.current();
+  bar.hidden = !c; if (!c) return;
+  const reps = c.reps !== 1 ? ` · ${c.rep}/${c.reps || '∞'}` : '';
+  const rng = c.rangeReps !== 1 ? ` · tour ${c.rangeRep}/${c.rangeReps || '∞'}` : '';
+  bar.querySelector('[data-qp-label]').textContent = c.phase === 'pause' ? '🗣️ À toi de répéter…' : `${Q.surah(c.s).tr} · ${c.a}${c.group.length > 1 ? ' (chaîne)' : ''}${reps}${rng}`;
+  bar.querySelector('[data-qp-sub]').textContent = [c.label, c.sleepAt ? `⏾ ${Math.max(0, Math.ceil((c.sleepAt - Date.now()) / 60000))} min` : c.sleepSurah ? '⏾ fin de sourate' : ''].filter(Boolean).join(' · ');
+  bar.querySelector('[data-qp-toggle]').textContent = A.isPlaying() ? '⏸' : '▶';
 }
+setInterval(() => { if (A.current()?.sleepAt) renderPlayer(); }, 30000);
+
+// Feuille « Écoute » : plage, répétitions, pause, chaînage, vitesse, minuteur
+let aud = null; // { mode: 'range'|'known'|'due', s, a1, a2 }
+function openAudioSheet(init) {
+  if (init) aud = { mode: 'range', ...init };
+  aud ||= { mode: 'range', s: 1, a1: 1, a2: 7 };
+  const c = A.cfg(), S = Q.surah(aud.s);
+  const known = Object.values(Q.qs().mem).filter(m => m.status === 'known').length, due = Q.dueRevisions().filter(x => x.isDue).length;
+  const chips = (key, opts) => opts.map(([v, l]) => `<button class="chip sm ${c[key] === v ? 'active' : ''}" data-qa="${key}" data-val='${JSON.stringify(v)}'>${l}</button>`).join('');
+  const vopts = (sel) => Array.from({ length: S.v }, (_, i) => `<option value="${i + 1}" ${sel === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('');
+  $('qAudioBody').innerHTML = `
+    <div class="sheet-title">🎧 Écoute</div>
+    <div class="seg qa-mode">${[['range', 'Sourate'], ['known', `Connues (${known})`], ['due', `À réviser (${due})`]].map(([k, l]) => `<button data-qa-mode="${k}" class="${aud.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    ${aud.mode === 'range' ? `
+      <div class="field"><select class="input" id="qaSurah">${Q.meta().surahs.map(x => `<option value="${x.n}" ${x.n === aud.s ? 'selected' : ''}>${x.n}. ${esc(x.tr)} (${x.v})</option>`).join('')}</select></div>
+      <div class="qa-range"><label>Du verset</label><select class="input" id="qaA1">${vopts(aud.a1)}</select><label>au</label><select class="input" id="qaA2">${vopts(aud.a2)}</select><button class="chip sm" data-qa-all>Toute</button></div>`
+    : `<div class="hint">${aud.mode === 'known' ? 'Toutes tes sourates mémorisées, l\'une après l\'autre.' : due ? 'Les sourates prévues en révision aujourd\'hui.' : 'Aucune révision prévue aujourd\'hui.'}</div>`}
+    <div class="qa-label">Répéter chaque verset</div><div class="qa-chips">${chips('verseReps', [[1, '1×'], [2, '2×'], [3, '3×'], [5, '5×'], [10, '10×'], [0, '∞']])}</div>
+    <div class="qa-label">Répéter ${aud.mode === 'range' ? 'la plage' : 'la liste'}</div><div class="qa-chips">${chips('rangeReps', [[1, '1×'], [2, '2×'], [3, '3×'], [5, '5×'], [0, '∞']])}</div>
+    <div class="qa-label">Pause entre les versets</div><div class="qa-chips">${chips('pause', [['none', 'Aucune'], ['2', '2 s'], ['5', '5 s'], ['10', '10 s'], ['same', 'Durée du verset']])}</div>
+    <div class="qa-row"><div><b>Chaînage</b><small>v1, v2, v1+v2, v3, v2+v3…</small></div><button class="switch ${c.chain ? 'on' : ''}" data-qa-chain aria-label="Chaînage"></button></div>
+    <div class="qa-label">Vitesse</div><div class="qa-chips">${chips('speed', [[0.75, '0,75×'], [0.9, '0,9×'], [1, '1×'], [1.1, '1,1×'], [1.25, '1,25×']])}</div>
+    <div class="qa-label">Arrêt automatique</div><div class="qa-chips">${chips('sleep', [[0, 'Non'], [15, '15 min'], [30, '30 min'], [60, '1 h'], ['surah', 'Fin de sourate']])}</div>
+    <div class="actions"><button class="btn primary wide" data-qa-go>▶ Lancer</button></div>
+    ${A.active() ? '<div class="hint center">Les réglages s\'appliquent tout de suite à la lecture en cours.</div>' : ''}`;
+  const sel = $('qaSurah');
+  if (sel) {
+    sel.onchange = () => { aud.s = +sel.value; aud.a1 = 1; aud.a2 = Q.surah(aud.s).v; openAudioSheet(); };
+    $('qaA1').onchange = () => { aud.a1 = +$('qaA1').value; if (aud.a2 < aud.a1) aud.a2 = aud.a1; openAudioSheet(); };
+    $('qaA2').onchange = () => { aud.a2 = +$('qaA2').value; if (aud.a1 > aud.a2) aud.a1 = aud.a2; openAudioSheet(); };
+  }
+  if (!$('qAudioSheet').classList.contains('open')) openSheet('qAudioSheet');
+}
+function launchAudio() {
+  let src;
+  if (aud.mode === 'range') src = { verses: A.rangeVerses(aud.s, aud.a1, aud.a2), label: aud.a1 === 1 && aud.a2 === Q.surah(aud.s).v ? Q.surah(aud.s).tr : `${Q.surah(aud.s).tr} ${aud.a1}-${aud.a2}` };
+  else src = { verses: A.playlistVerses(aud.mode), label: aud.mode === 'known' ? 'Mes sourates connues' : 'Révisions du jour' };
+  if (!src.verses.length) return toast('Rien à écouter pour l\'instant');
+  closeSheets(); A.start(src);
+}
+function onAudioSheetClick(e) {
+  const m = e.target.closest('[data-qa-mode]'); if (m) { aud.mode = m.dataset.qaMode; return openAudioSheet(); }
+  const ch = e.target.closest('[data-qa]'); if (ch) { A.cfg()[ch.dataset.qa] = JSON.parse(ch.dataset.val); A.settingsChanged(); vibrate(8); return openAudioSheet(); }
+  if (e.target.closest('[data-qa-chain]')) { const c = A.cfg(); c.chain = !c.chain; A.settingsChanged(); return openAudioSheet(); }
+  if (e.target.closest('[data-qa-all]')) { aud.a1 = 1; aud.a2 = Q.surah(aud.s).v; return openAudioSheet(); }
+  if (e.target.closest('[data-qa-go]')) return launchAudio();
+}
+// Lecture rapide depuis un verset : jusqu'à la fin de la sourate, avec tes réglages
+function quickPlay(s, a) { A.start({ verses: A.rangeVerses(s, a, Q.surah(s).v), label: Q.surah(s).tr }); }
 
 // ---------- Rendu ----------
 export async function renderCoran(main) {
@@ -94,7 +113,7 @@ export async function renderCoran(main) {
   const gs = $('qGoSurah'); if (gs) gs.onchange = () => { if (gs.value) { viewPage = Q.firstPageOfSurah(+gs.value); rerender(); window.scrollTo({ top: 0 }); } };
   return { read: `Page ${viewPage} sur 604`, mem: `${Q.knownCount()} sourates mémorisées`, rev: `${Q.dueRevisions().filter(x => x.isDue).length} à réviser aujourd'hui`, stats: 'Ta progression' }[tab];
 }
-const playerHtml = () => `<div class="q-player" id="qPlayer" hidden><button data-qp-prev>⏮</button><button class="qp-main" data-qp-toggle>⏸</button><button data-qp-next>⏭</button><span data-qp-label></span><button data-qp-stop>✕</button></div>`;
+const playerHtml = () => `<div class="q-player" id="qPlayer" hidden><button data-qp-prev aria-label="Précédent">⏮</button><button class="qp-main" data-qp-toggle aria-label="Lecture">⏸</button><button data-qp-next aria-label="Suivant">⏭</button><div class="qp-text" data-qp-settings><span data-qp-label></span><small data-qp-sub></small></div><button data-qp-settings aria-label="Réglages">⚙</button><button data-qp-stop aria-label="Arrêter">✕</button></div>`;
 
 function verseHtml(s, a, fr, { mask = false } = {}) {
   const hard = Q.qs().hard[`${s}:${a}`];
@@ -130,7 +149,7 @@ async function renderRead() {
       <input class="input" id="qGoPage" type="number" min="1" max="604" placeholder="Page" inputmode="numeric">
       <button class="chip sm ${q.prefs.showTr ? 'active' : ''}" data-q-tr>Phon.</button><button class="chip sm ${q.prefs.showFr ? 'active' : ''}" data-q-fr>FR</button></div>
     ${frMissing ? frBanner() : ''}
-    <button class="btn ghost wide q-listen" data-q-listen>▶ Écouter à partir de cette page</button>`;
+    <button class="btn ghost wide q-listen" data-q-listen>🎧 Écouter…</button>`;
   for (const [s, a] of verses) { if (a === 1) html += surahHeader(s); html += verseHtml(s, a, frs[s]); }
   html += viewPage === q.read.page
     ? `<div class="actions"><button class="btn primary" data-q-readdone>✓ J'ai lu cette page</button></div>`
@@ -161,6 +180,7 @@ function renderMem() {
       <div class="hint">${known >= target ? '🎉 Palier atteint : pense à relever ta cible dans Vision' : `Encore ${target - known} pour ton palier`}</div></div>
     ${lr.map(l => `<div class="card q-learning"><div><b>🧠 ${esc(Q.surah(l.n).tr)}</b><small>versets appris : ${l.learned || 0} / ${Q.surah(l.n).v}</small><div class="bar"><i style="width:${(l.learned || 0) / Q.surah(l.n).v * 100}%"></i></div></div><button class="btn primary" data-q-learn="${l.n}">▶ Continuer</button></div>`).join('')}
     ${!lr.length && next ? `<div class="card q-learning"><div><b>Prochaine : ${esc(Q.surah(next).tr)}</b><small>${esc(Q.surah(next).fr)} · ${Q.surah(next).v} versets</small></div><button class="btn primary" data-q-start="${next}">Commencer</button></div>` : ''}
+    ${known ? '<button class="btn ghost wide q-listen" data-q-plist="known">🎧 Écouter mes sourates connues</button>' : ''}
     <div class="q-filters">${[['all', 'Toutes'], ['known', 'Mémorisées'], ['learning', 'En cours'], ['todo', 'À apprendre']].map(([k, n]) => `<button class="chip sm ${filter === k ? 'active' : ''}" data-q-filter="${k}">${n}</button>`).join('')}</div>
     <input class="input" id="qSearch" placeholder="Rechercher une sourate" value="${esc(search)}">
     <div class="q-list">${list.map(memRow).join('') || '<div class="hint center">Aucune sourate</div>'}</div>`;
@@ -174,6 +194,7 @@ function renderRev() {
     ${!all.length ? '<div class="empty"><div class="big">🔁</div>Marque des sourates comme mémorisées pour les réviser ici.</div>' : ''}
     ${due.length ? `<div class="section-title">À réviser aujourd'hui (${due.length})</div>` + due.map(x => `<div class="card q-rev"><div><b>${esc(Q.surah(x.n).tr)}</b><small>${Q.surah(x.n).v} versets · ${x.last ? 'dernière révision ' + new Date(x.last + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : 'jamais révisée'} ${last(x)}</small></div><button class="btn primary" data-q-revise="${x.n}">▶ Réviser</button></div>`).join('')
       : all.length ? '<div class="card"><b>✓ Rien à réviser aujourd\'hui</b><div class="hint">Tu peux quand même réviser une sourate ci-dessous.</div></div>' : ''}
+    ${due.length ? '<button class="btn ghost wide q-listen" data-q-plist="due">🎧 Écouter les révisions du jour</button>' : ''}
     ${hard.length ? `<div class="section-title">⚑ Versets difficiles (${hard.length})</div><div class="q-hardlist">${hard.slice(0, 30).map(k => { const [s, a] = k.split(':').map(Number); return `<button class="chip sm" data-q-hardgo="${k}">${esc(Q.surah(s).tr)} ${a}</button>`; }).join('')}</div>` : ''}
     ${later.length ? `<div class="section-title">Prochaines révisions</div>` + later.map(x => `<button class="q-row known" data-q-revise="${x.n}"><span class="q-names"><b>${esc(Q.surah(x.n).tr)}</b><small>${dLabel(x.due)} ${last(x)}</small></span><span class="q-ar">${esc(Q.surah(x.n).ar)}</span></button>`).join('') : ''}
     <div class="hint center">Après chaque révision, note-la : plus c'est facile, plus la prochaine révision est espacée.</div>`;
@@ -292,7 +313,7 @@ async function onSheetClick(e) {
   if (act === 'learn') openSession(n, 'learn');
   if (act === 'revise') openSession(n, 'revise');
   if (act === 'read') { closeSheets(); tab = 'read'; viewPage = Q.firstPageOfSurah(n); rerender(); window.scrollTo({ top: 0 }); }
-  if (act === 'listen') { closeSheets(); playList(fromVerse(n, 1, Q.surah(n).v)); }
+  if (act === 'listen') { closeSheets(); setTimeout(() => openAudioSheet({ s: n, a1: 1, a2: Q.surah(n).v }), 250); }
   if (act === 'dl') {
     dlAudio[n] = { done: 0, total: Q.surah(n).v }; openSurahSheet(n);
     try { await Q.downloadSurahAudio(n, (d, t) => { dlAudio[n] = { done: d, total: t }; if (sheetN === n && $('qSurahSheet').classList.contains('open')) { const el = $('qSurahBody').querySelector('.q-dlrow span'); if (el) el.textContent = `🔊 Audio hors connexion : ${d}/${t}…`; } }); toast('Audio téléchargé ✓'); }
@@ -322,17 +343,19 @@ export function onCoranClick(e) {
   }
   if (e.target.closest('[data-q-resetup]')) { q.setup = false; setupSel = null; rerender(); return true; }
   // Lecteur
-  if (e.target.closest('[data-qp-toggle]')) { togglePause(); return true; }
-  if (e.target.closest('[data-qp-next]')) { skip(1); return true; }
-  if (e.target.closest('[data-qp-prev]')) { skip(-1); return true; }
-  if (e.target.closest('[data-qp-stop]')) { stopAudio(); return true; }
+  if (e.target.closest('[data-qp-toggle]')) { A.toggle(); return true; }
+  if (e.target.closest('[data-qp-next]')) { A.next(); return true; }
+  if (e.target.closest('[data-qp-prev]')) { A.prev(); return true; }
+  if (e.target.closest('[data-qp-stop]')) { A.stop(); return true; }
+  if (e.target.closest('[data-qp-settings]')) { openAudioSheet(); return true; }
+  const plst = e.target.closest('[data-q-plist]'); if (plst) { openAudioSheet({ mode: plst.dataset.qPlist, s: 1, a1: 1, a2: 7 }); return true; }
   // Lire
   const pg = e.target.closest('[data-q-page]'); if (pg) { viewPage = Math.max(1, Math.min(604, viewPage + Number(pg.dataset.qPage))); rerender(); window.scrollTo({ top: 0 }); return true; }
   if (e.target.closest('[data-q-tr]')) { q.prefs.showTr = !q.prefs.showTr; save(); rerender(); return true; }
   if (e.target.closest('[data-q-fr]')) { q.prefs.showFr = !q.prefs.showFr; save(); rerender(); return true; }
   if (e.target.closest('[data-q-dlfr]')) { startFrDownload(); return true; }
-  if (e.target.closest('[data-q-listen]')) { const [s, a] = Q.versesOfPage(viewPage)[0]; playList(fromVerse(s, a)); return true; }
-  const pl = e.target.closest('[data-q-play]'); if (pl) { const [s, a] = pl.dataset.qPlay.split(':').map(Number); playList(session ? [[s, a]] : fromVerse(s, a)); return true; }
+  if (e.target.closest('[data-q-listen]')) { const [s, a] = Q.versesOfPage(viewPage)[0]; openAudioSheet({ s, a1: a, a2: Q.surah(s).v }); return true; }
+  const pl = e.target.closest('[data-q-play]'); if (pl) { const [s, a] = pl.dataset.qPlay.split(':').map(Number); if (session) A.start({ verses: [[s, a]], label: 'Mémorisation' }, { verseReps: q.prefs.loop, rangeReps: 1, chain: false, sleep: 0 }); else quickPlay(s, a); return true; }
   const hd = e.target.closest('[data-q-hard]'); if (hd) { const k = hd.dataset.qHard; if (q.hard[k]) delete q.hard[k]; else q.hard[k] = true; save(); vibrate(); rerender(); return true; }
   if (e.target.closest('[data-q-readdone]')) {
     const fin = Q.markPageRead(viewPage); vibrate(20);
@@ -356,7 +379,7 @@ export function onCoranClick(e) {
     if (e.target.closest('[data-qs-close]')) { closeSession(); return true; }
     if (e.target.closest('[data-qs-prev]')) { sessionGo(-1); return true; }
     if (e.target.closest('[data-qs-next]')) { sessionGo(1); return true; }
-    if (e.target.closest('[data-qs-listen]')) { playList([[session.n, session.a]], { reps: q.prefs.loop }); return true; }
+    if (e.target.closest('[data-qs-listen]')) { A.start({ verses: [[session.n, session.a]], label: 'Mémorisation' }, { verseReps: q.prefs.loop, rangeReps: 1, chain: false, sleep: 0 }); return true; }
     if (e.target.closest('[data-qs-mask]')) { session.mask = !session.mask; session.revealed = false; rerender(); return true; }
     if (e.target.closest('[data-qs-loopm]')) { q.prefs.loop = q.prefs.loop >= 10 ? 1 : q.prefs.loop === 1 ? 3 : q.prefs.loop === 3 ? 5 : 10; save(); rerender(); return true; }
     if (e.target.closest('[data-qs-flag]')) { const k = `${session.n}:${session.a}`; if (q.hard[k]) delete q.hard[k]; else q.hard[k] = true; save(); vibrate(); rerender(); return true; }
@@ -372,6 +395,7 @@ export function onCoranClick(e) {
 export function initCoran(render) {
   rerender = render;
   $('qSurahBody').onclick = onSheetClick;
+  $('qAudioBody').onclick = onAudioSheetClick;
   Q.loadMeta().catch(() => {});
 }
 // Ouvrir la lecture à la page en cours (depuis le rituel)

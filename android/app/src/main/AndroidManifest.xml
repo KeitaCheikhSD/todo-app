@@ -36,6 +36,11 @@
                 android:resource="@xml/widget_info" />
         </receiver>
 
+        <service
+            android:name=".QuranAudioService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -50,6 +55,11 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Écoute du Coran écran éteint -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Rappels à l'heure exacte (appli perso, hors Play Store) -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Lecture / écriture du calendrier du téléphone (Google Agenda synchronisé) -->
