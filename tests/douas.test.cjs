@@ -111,5 +111,86 @@ test('apprendre_puis_reviser', async () => {
   await p.context().close();
 });
 
+// ---------- Tâche 3 : page Douas ----------
+async function goDouas(p) {
+  await p.evaluate(() => document.querySelector('[data-go="douas"]') || null);
+  await p.click('#menuBtn').catch(() => {});
+  await p.click('[data-go="douas"]');
+  await p.waitForSelector('[data-d-tab]');
+}
+test('menu_et_onglets', async () => {
+  const p = await open();
+  await p.click('#menuBtn');
+  const items = await p.$$eval('#drawerNav [data-go]', els => els.map(e => e.dataset.go));
+  eq(items[items.indexOf('coran') + 1], 'douas', 'Douas juste après Coran');
+  await p.click('[data-go="douas"]'); await p.waitForSelector('[data-d-tab]');
+  eq(await p.$$eval('[data-d-tab]', els => els.map(e => e.textContent.trim())), ['🌿 Thèmes', '📿 Adhkar', '🧠 Apprendre']);
+  eq(await p.$$eval('[data-d-theme]', els => els.length), 11, 'thèmes');
+  ok((await p.textContent('[data-d-theme="paradis"]')).match(/\d+/), 'nombre de douas affiché');
+  ok(!p.errors.length, p.errors.join(' | '));
+  await p.context().close();
+});
+test('fiche_sunna', async () => {
+  const p = await open(); await goDouas(p);
+  await p.click('[data-d-theme="paradis"]'); await p.click('[data-d-open="sayyid-istighfar"]');
+  await p.waitForSelector('#duaSheet.open .d-ar');
+  const t = await p.textContent('#duaSheet');
+  ok(t.includes('اللهم أنت ربي'), 'arabe'); ok(t.includes('Allâhumma anta rabbî'), 'phonétique'); ok(t.includes('Tu es mon Seigneur'), 'traduction');
+  ok(t.includes('⚠ Traduction à vérifier'), 'mention'); ok(t.includes('Paradis'), 'récompense'); ok(/Source : Al-Bukhari/.test(t), 'source');
+  await p.context().close();
+});
+test('fiche_coran_hors_ligne', async () => {
+  const p = await open({ block: ['quranenc.com'] }); await goDouas(p);
+  await p.click('[data-d-theme="coran"]'); await p.click('[data-d-open="rabbana-atina"]');
+  await p.waitForSelector('#duaSheet.open .qv-ar');
+  const t = await p.textContent('#duaSheet');
+  ok(t.includes('Traduction indisponible hors connexion'), 'message hors connexion'); ok(t.includes('Coran 2:201'), 'source');
+  ok(!p.errors.length, p.errors.join(' | '));
+  await p.context().close();
+});
+test('boutons_phon_fr', async () => {
+  const p = await open(); await goDouas(p);
+  await p.click('[data-d-theme="paradis"]'); await p.click('[data-d-open="sayyid-istighfar"]'); await p.waitForSelector('#duaSheet.open .d-tr');
+  await p.click('[data-d-pref="showTr"]'); await p.waitForTimeout(100);
+  eq(await p.$$eval('#duaSheet .d-tr', e => e.length), 0, 'phonétique masquée');
+  await p.click('[data-d-pref="showFr"]'); await p.waitForTimeout(100);
+  eq(await p.$$eval('#duaSheet .d-fr', e => e.length), 0, 'traduction masquée');
+  const s = await state(p); eq([s.duas.prefs.showTr, s.duas.prefs.showFr], [false, false], 'réglage mémorisé');
+  await p.context().close();
+});
+test('adhkar_compteur', async () => {
+  const p = await open(); await goDouas(p);
+  await p.click('[data-d-tab="adhkar"]'); await p.waitForSelector('[data-dk="bismillah-la-yadurru"]');
+  for (let i = 0; i < 3; i++) { await p.click('[data-dk="bismillah-la-yadurru"]'); await p.waitForTimeout(60); }
+  const card = await p.$('[data-dk="bismillah-la-yadurru"]');
+  ok(await card.evaluate(e => e.classList.contains('done')), 'carte repliée');
+  ok((await card.textContent()).includes('3 / 3'), 'compteur 3 / 3');
+  await p.context().close();
+});
+test('apprendre', async () => {
+  const p = await open(); await goDouas(p);
+  await p.click('[data-d-theme="paradis"]'); await p.click('[data-d-open="la-hawla"]'); await p.waitForSelector('[data-d-learn]');
+  await p.click('[data-d-learn]'); await p.waitForTimeout(100);
+  await p.click('#backdrop', { position: { x: 20, y: 20 } }); await p.waitForTimeout(300);
+  await p.click('[data-d-tab="learn"]'); await p.waitForSelector('[data-d-mask]');
+  await p.click('[data-d-mask]'); ok(await p.$('.d-week .masked'), 'texte masqué');
+  await p.click('[data-d-known]'); await p.waitForTimeout(100);
+  const t = await p.textContent('main');
+  ok(t.includes('Un trésor du Paradis') && /Prochaine révision/.test(t), 'dans les douas apprises');
+  await p.evaluate(async () => { const S = await import('./js/store.js'); S.state.duas.mem['la-hawla'].last = '2020-01-01'; S.save(); });
+  await p.click('[data-d-tab="themes"]'); await p.click('[data-d-tab="learn"]');
+  await p.click('[data-d-rate="la-hawla:hesit"]'); await p.waitForTimeout(100);
+  const s = await state(p); eq(s.duas.mem['la-hawla'].history.at(-1).q, 'hesit', 'note enregistrée');
+  await p.context().close();
+});
+test('retour', async () => {
+  const p = await open(); await goDouas(p);
+  await p.click('[data-d-theme="paradis"]'); await p.click('[data-d-open="la-hawla"]'); await p.waitForSelector('#duaSheet.open');
+  await p.evaluate(async () => { (await import('./js/ui.js')).closeSheets(); });
+  ok(!(await p.$('#duaSheet.open')), 'fiche fermée');
+  ok(await p.$('[data-d-open="la-hawla"]'), 'toujours sur la page Douas');
+  await p.context().close();
+});
+
 if (require.main === module) run();
 module.exports = { OLD };
