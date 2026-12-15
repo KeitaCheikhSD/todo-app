@@ -728,3 +728,12 @@ body[data-page="coran"] main { padding-bottom: 90px; }
 .al-read { font-size: 28px; }
 #alphaSheet .card { margin: 0; }
 .hint .al-ar, .al-sign small .al-ar { font-size: 19px; line-height: 1.2; }
+
+/* ---------- Tafsir ---------- */
+.tf-box { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-left: 3px solid var(--accent); border-radius: 10px; padding: 8px 10px; margin: 8px 0 4px; font-size: 14px; line-height: 1.5; }
+.tf-h { font-weight: 700; font-size: 13.5px; margin-bottom: 4px; } .tf-h small { font-weight: 400; color: var(--muted); margin-left: 4px; }
+.tf-t { font-size: 14.5px; line-height: 1.55; }
+.tf-notes { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.tf-top { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; } .tf-top b { flex: 1; font-size: 15px; } .tf-top .chip { margin: 0; }
+.tf-sec { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 12px 0 4px; }
+#tfSheet .qv-fr { margin-top: 4px; }

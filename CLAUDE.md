@@ -91,7 +91,7 @@ En pratique :
 | `lock.js` | Verrouillage par empreinte |
 | `trash.js` | Corbeille |
 | `coran.js` | Interface de la section Coran |
-| `qdata.js` | Données du Coran : métadonnées, texte, traduction, audio hors connexion, mémorisation, révision espacée, khatma |
+| `qdata.js` | Données du Coran : métadonnées, texte, traduction, tafsir, audio hors connexion, mémorisation, révision espacée, khatma |
 | `qplayer.js` | Moteur du lecteur audio du Coran |
 | `srs.js` | Révision espacée partagée (sourates et douas) |
 | `ddata.js` | Données des douas : thèmes, adhkar, doua de la semaine, révision, heure du matin, doua du jour |
@@ -162,7 +162,7 @@ Natif Android (`android/app/src/main/java/com/keita/todo/`) :
 
 ### Idées proposées et mises de côté (« pour l'instant je m'en passerai »)
 
-Heures de prière avec notification, tafsir court, tests de mémorisation (premier mot, verset suivant), marque-pages et notes sur les versets, recherche dans le texte, objectif khatma en N jours (Ramadan), widget Coran. **Ne pas les construire sans qu'il les redemande.**
+Heures de prière avec notification, tests de mémorisation (premier mot, verset suivant), marque-pages et notes sur les versets, recherche dans le texte, objectif khatma en N jours (Ramadan), widget Coran. **Ne pas les construire sans qu'il les redemande.**
 
 ---
 
@@ -239,10 +239,6 @@ Conception : `docs/superpowers/specs/2026-12-15-douas-design.md`. Plan : `docs/s
   2. La ligne de la doua sur le widget.
   3. La relecture des traductions « à vérifier », idéalement avec un imam.
 
-### Pistes notées pour la suite (ne pas construire sans accord)
-
-- **Tafsir** : vérifier ce que propose QuranEnc en français.
-
 ---
 
 ## 9. Section Alphabet arabe (décembre 2026)
@@ -256,3 +252,19 @@ Conception : `docs/superpowers/specs/2026-12-15-douas-design.md`. Plan : `docs/s
 - **État** : `state.alpha = { done{leçon}, best{leçon: %}, read }`.
 - Tests navigateur : `tests/alphabet.test.cjs`.
 - **À vérifier avec l'utilisateur** : les conseils de prononciation (simplifiés, à confirmer avec un enseignant) et l'audio sur le téléphone.
+
+---
+
+## 10. Tafsir (décembre 2026)
+
+- Source : **« Résumé de l'Exégèse du noble Coran »** (Al-Mukhtasar fi Tafsir al-Quran), traduction française de QuranEnc, clé `french_mokhtasar`. Endpoint : `GET https://quranenc.com/api/v1/translation/sura/french_mokhtasar/{n}`. Champs `translation` (l'explication) et `footnotes` (vide en pratique). Il n'y a **pas** de bloc « enseignements » séparé.
+- Ni le Mukhtasar ni Hamidullah ne figurent dans `translations/list/fr` : pas de numéro de version disponible par l'API. On affiche la source et la date de téléchargement.
+- Mêmes conditions que la traduction : texte non modifié, citer QuranEnc.
+- Stockage : IndexedDB `coran` passée en **version 2**, magasin `tafsir` (les magasins existants sont gardés). Téléchargé **par sourate au premier usage** (`Q.tafsirSurah`), ou tout d'un coup avec « 📘 Tout télécharger le tafsir » (Progrès › Sources).
+- Affichage (choix de l'utilisateur, maquette B) :
+  - bouton 📘 sur chaque verset en lecture : **fiche du bas** avec flèches ‹ › ;
+  - bouton **« Tafsir »** à côté de Phon. et FR : affiche l'explication sous chaque verset (`prefs.showTf`) ;
+  - session Mémoriser : bouton **« 📘 Comprendre »** (`prefs.sessionTf`) ;
+  - fiche des douas du Coran : bloc repliable « 📘 Tafsir de ce passage ».
+- Tests : `tests/tafsir.test.cjs` (QuranEnc simulé).
+- L'environnement cloud « todo-app » autorise `quranenc.com` pour tester avec le vrai texte.

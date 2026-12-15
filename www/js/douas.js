@@ -114,12 +114,25 @@ export async function openDua(id) {
     <div class="d-prefs"><button class="chip sm ${p.showTr ? 'active' : ''}" data-d-pref="showTr">Phon.</button><button class="chip sm ${p.showFr ? 'active' : ''}" data-d-pref="showFr">Fr</button>${d.adhkar ? `<span class="d-meta">Adhkar du ${d.adhkar.when === 'both' ? 'matin et du soir' : d.adhkar.when} · ${d.adhkar.count}×</span>` : ''}</div>
     <div class="qv">${await textHtml(d)}</div>
     ${d.soir ? `<div class="qv">${soirHtml(d).replace('Formule du matin ci-dessous, pour la suite :', 'Le reste de la formule est identique.')}</div>` : ''}
+    ${d.quran ? '<details class="d-check" data-d-tf><summary>📘 Tafsir de ce passage</summary><div class="d-tf hint">Chargement…</div></details>' : ''}
     ${d.note ? `<div class="d-note">${esc(d.note)}</div>` : ''}
     ${d.reward ? `<div class="d-reward"><b>Récompense :</b> ${esc(d.reward)}</div>` : ''}
     <div class="d-src">Source : ${esc(d.src)}</div>
     ${d.srcAr ? `<details class="qv-notes"><summary>Texte de la source (Citadelle du musulman)</summary><div class="d-srcar">${esc(d.srcAr)}</div></details>` : ''}
     <div class="actions">${learnBtn}</div>`;
   $('duaBody').onclick = onSheetClick;
+  // Tafsir (Résumé de l'Exégèse, QuranEnc) chargé à l'ouverture du bloc
+  const det = $('duaBody').querySelector('[data-d-tf]');
+  if (det) det.ontoggle = async () => {
+    if (!det.open || det.dataset.loaded) return;
+    const box = det.querySelector('.d-tf');
+    try {
+      const rows = await Promise.all(versesOf(d).map(async ([s, a]) => ({ s, a, x: await Q.tafsirOf(s, a) })));
+      box.className = 'd-tf';
+      box.innerHTML = rows.map(r => `<div class="tf-box"><div class="tf-h">${r.s}:${r.a}</div><div class="tf-t">${esc(r.x?.t || '')}</div></div>`).join('') + '<div class="d-meta">Résumé de l\'Exégèse du noble Coran (Al-Mukhtasar) · QuranEnc.com</div>';
+      det.dataset.loaded = '1';
+    } catch { box.textContent = 'Tafsir indisponible hors connexion : il se télécharge au premier usage.'; }
+  };
   if (!$('duaSheet').classList.contains('open')) openSheet('duaSheet', () => { openId = null; });
 }
 function onSheetClick(e) {

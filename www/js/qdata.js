@@ -53,8 +53,9 @@ export const BASMALA = () => arabic(1, 1);
 let dbp = null;
 function db() {
   if (!dbp) dbp = new Promise((res, rej) => {
-    const r = indexedDB.open('coran', 1);
-    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('fr'); d.createObjectStore('audio'); d.createObjectStore('info'); };
+    const r = indexedDB.open('coran', 2);
+    // v2 : ajout du tafsir (les magasins existants sont gardés)
+    r.onupgradeneeded = () => { const d = r.result; for (const st of ['fr', 'audio', 'info', 'tafsir']) if (!d.objectStoreNames.contains(st)) d.createObjectStore(st); };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
   return dbp;
@@ -131,6 +132,40 @@ export async function checkFrUpdate() {
     const t = (list.translations || []).find(x => x.key === FR_KEY);
     return t && cur?.version && t.version !== cur.version ? t.version : null;
   } catch { return null; }
+}
+
+// ---------- Tafsir : Résumé de l'Exégèse (Al-Mukhtasar), QuranEnc ----------
+// Téléchargé sourate par sourate au premier usage, puis lisible hors connexion. Texte non modifié.
+export const TF_KEY = 'french_mokhtasar';
+const tfCache = new Map(), tfPending = new Map();
+// Sourate déjà sur le téléphone, ou null
+export async function tafsirStored(n) {
+  if (tfCache.has(n)) return tfCache.get(n);
+  const v = await idbGet('tafsir', n).catch(() => null);
+  if (v) tfCache.set(n, v);
+  return v || null;
+}
+// Sourate sur le téléphone, sinon téléchargée maintenant (erreur si pas de connexion)
+export async function tafsirSurah(n) {
+  const have = await tafsirStored(n); if (have) return have;
+  if (!tfPending.has(n)) tfPending.set(n, (async () => {
+    const data = await getJson(`${QENC}/translation/sura/${TF_KEY}/${n}`);
+    const rows = (data.result || []).map(r => ({ a: Number(r.aya), t: r.translation || '', f: r.footnotes || '' })).sort((x, y) => x.a - y.a);
+    if (!rows.length) throw new Error('Réponse vide pour la sourate ' + n);
+    await idbPut('tafsir', n, rows); tfCache.set(n, rows);
+    if (!(await idbGet('info', 'tafsir').catch(() => null))) await idbPut('info', 'tafsir', { at: Date.now() });
+    return rows;
+  })().finally(() => tfPending.delete(n)));
+  return tfPending.get(n);
+}
+export const tafsirOf = async (s, a) => (await tafsirSurah(s)).find(x => x.a === a) || null;
+export async function tafsirCount() { return (await idbKeys('tafsir').catch(() => [])).length; }
+export async function tafsirInfo() { return (await idbGet('info', 'tafsir').catch(() => null)) || null; }
+export async function downloadAllTafsir(onProgress) {
+  const have = new Set(await idbKeys('tafsir').catch(() => []));
+  let done = have.size;
+  for (let n = 1; n <= 114; n++) { if (have.has(n)) continue; await tafsirSurah(n); onProgress?.(++done, 114); }
+  await idbPut('info', 'tafsir', { at: Date.now() });
 }
 
 // ---------- Audio : Al-Husary, verset par verset ----------

@@ -4,7 +4,7 @@ import { $, esc, toast, vibrate, openSheet, closeSheets } from './ui.js';
 import * as Q from './qdata.js';
 import * as A from './qplayer.js';
 
-let tab = 'read', rerender = () => {}, viewPage = null, session = null, filter = 'all', search = '', setupSel = null, dlFr = null, dlAudio = {};
+let tab = 'read', rerender = () => {}, viewPage = null, session = null, filter = 'all', search = '', setupSel = null, dlFr = null, dlAudio = {}, dlTf = null;
 const AR_DIGITS = (n) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const ready = () => !!Q.meta();
 
@@ -115,16 +115,21 @@ export async function renderCoran(main) {
 }
 const playerHtml = () => `<div class="q-player" id="qPlayer" hidden><button data-qp-prev aria-label="Précédent">⏮</button><button class="qp-main" data-qp-toggle aria-label="Lecture">⏸</button><button data-qp-next aria-label="Suivant">⏭</button><div class="qp-text" data-qp-settings><span data-qp-label></span><small data-qp-sub></small></div><button data-qp-settings aria-label="Réglages">⚙</button><button data-qp-stop aria-label="Arrêter">✕</button></div>`;
 
-function verseHtml(s, a, fr, { mask = false } = {}) {
+function verseHtml(s, a, fr, { mask = false, tf = null } = {}) {
   const hard = Q.qs().hard[`${s}:${a}`];
-  const t = fr?.find(x => x.a === a);
+  const t = fr?.find(x => x.a === a), x = tf?.find(r => r.a === a);
   return `<div class="qv ${hard ? 'hard' : ''}" data-v="${s}:${a}">
     <div class="qv-ar ${mask ? 'masked' : ''}" style="font-size:${Q.qs().prefs.size}px">${esc(Q.arabic(s, a))} <span class="qv-num">﴿${AR_DIGITS(a)}﴾</span></div>
     ${Q.qs().prefs.showTr && Q.translit(s, a) && !mask ? `<div class="qv-tr">${esc(Q.translit(s, a))}</div>` : ''}
     ${Q.qs().prefs.showFr && t ? `<div class="qv-fr">${esc(t.t)}</div>${t.f ? `<details class="qv-notes"><summary>Notes</summary>${esc(t.f).replace(/\n/g, '<br>')}</details>` : ''}` : ''}
-    <div class="qv-tools"><span class="qv-ref">${s}:${a}</span><button data-q-play="${s}:${a}" aria-label="Écouter">▶</button><button data-q-hard="${s}:${a}" class="${hard ? 'on' : ''}" aria-label="Verset difficile">⚑</button></div>
+    ${x && !mask ? tfBox(x) : ''}
+    <div class="qv-tools"><span class="qv-ref">${s}:${a}</span><button data-q-tf="${s}:${a}" aria-label="Tafsir">📘</button><button data-q-play="${s}:${a}" aria-label="Écouter">▶</button><button data-q-hard="${s}:${a}" class="${hard ? 'on' : ''}" aria-label="Verset difficile">⚑</button></div>
   </div>`;
 }
+// Bloc d'explication (Résumé de l'Exégèse) sous un verset
+const tfText = (x) => esc(x.t).replace(/\n/g, '<br>') + (x.f ? `<div class="tf-notes">${esc(x.f).replace(/\n/g, '<br>')}</div>` : '');
+const tfBox = (x, title = '📘 Tafsir') => `<div class="tf-box"><div class="tf-h">${title} <small>Résumé de l'Exégèse · QuranEnc</small></div><div class="tf-t">${tfText(x)}</div></div>`;
+const TF_OFFLINE = '<div class="hint">📘 Tafsir indisponible hors connexion : il se télécharge au premier usage (ou dans Progrès › Sources).</div>';
 function surahHeader(n) {
   const s = Q.surah(n);
   return `<div class="q-surah"><div class="q-surah-ar">${esc(s.ar)}</div><div class="q-surah-fr">${n}. ${esc(s.tr)} · ${esc(s.fr)}</div><div class="hint" style="margin:2px 0 0">${s.v} versets · ${s.type === 'M' ? 'mecquoise' : 'médinoise'}</div></div>
@@ -138,6 +143,8 @@ async function renderRead() {
   const surahs = [...new Set(verses.map(v => v[0]))];
   const frs = {}; for (const n of surahs) frs[n] = await Q.frSurah(n);
   const frMissing = surahs.some(n => !frs[n]);
+  const tfs = {}; if (q.prefs.showTf) for (const n of surahs) tfs[n] = await Q.tafsirSurah(n).catch(() => null);
+  const tfMissing = q.prefs.showTf && surahs.some(n => !tfs[n]);
   const [s0, a0] = verses[0];
   let html = `
     <div class="q-nav">
@@ -147,10 +154,10 @@ async function renderRead() {
     </div>
     <div class="q-go"><select class="input" id="qGoSurah"><option value="">Aller à une sourate…</option>${Q.meta().surahs.map(s => `<option value="${s.n}">${s.n}. ${esc(s.tr)}</option>`).join('')}</select>
       <input class="input" id="qGoPage" type="number" min="1" max="604" placeholder="Page" inputmode="numeric">
-      <button class="chip sm ${q.prefs.showTr ? 'active' : ''}" data-q-tr>Phon.</button><button class="chip sm ${q.prefs.showFr ? 'active' : ''}" data-q-fr>FR</button></div>
-    ${frMissing ? frBanner() : ''}
+      <button class="chip sm ${q.prefs.showTr ? 'active' : ''}" data-q-tr>Phon.</button><button class="chip sm ${q.prefs.showFr ? 'active' : ''}" data-q-fr>FR</button><button class="chip sm ${q.prefs.showTf ? 'active' : ''}" data-q-tfmode>Tafsir</button></div>
+    ${frMissing ? frBanner() : ''}${tfMissing ? TF_OFFLINE : ''}
     <button class="btn ghost wide q-listen" data-q-listen>🎧 Écouter…</button>`;
-  for (const [s, a] of verses) { if (a === 1) html += surahHeader(s); html += verseHtml(s, a, frs[s]); }
+  for (const [s, a] of verses) { if (a === 1) html += surahHeader(s); html += verseHtml(s, a, frs[s], { tf: tfs[s] }); }
   html += viewPage === q.read.page
     ? `<div class="actions"><button class="btn primary" data-q-readdone>✓ J'ai lu cette page</button></div>`
     : `<div class="actions"><button class="btn ghost" data-q-resume>↩ Revenir à ma page (${q.read.page})</button>${viewPage > q.read.page ? `<button class="btn ghost" data-q-setpos>📌 Reprendre ici</button>` : ''}</div>`;
@@ -200,7 +207,7 @@ function renderRev() {
     <div class="hint center">Après chaque révision, note-la : plus c'est facile, plus la prochaine révision est espacée.</div>`;
 }
 async function renderStats() {
-  const r = Q.readingStats(), info = await Q.frInfo(), frN = await Q.frCount(), q = Q.qs();
+  const r = Q.readingStats(), info = await Q.frInfo(), frN = await Q.frCount(), q = Q.qs(), tfN = await Q.tafsirCount(), tfInfo = await Q.tafsirInfo();
   const days = Array.from({ length: 28 }, (_, i) => { const d = isoDay(addDays(new Date(), i - 27)); const n = q.readLog[d] || 0; return `<i class="${n >= 4 ? 'l3' : n >= 2 ? 'l2' : n ? 'l1' : ''}" title="${d}"></i>`; }).join('');
   const learnedVerses = Object.entries(q.mem).reduce((a, [n, m]) => a + (m.status === 'known' ? Q.surah(+n).v : m.learned || 0), 0);
   return `
@@ -218,10 +225,12 @@ async function renderStats() {
     <div class="card q-sources"><div class="card-title">Sources</div>
       <p>Texte arabe : texte uthmani de QuranEnc.com (Complexe du Roi Fahd), via le paquet quran-json (CC BY 4.0). Texte non modifié.</p>
       <p>Traduction : Muhammad Hamidullah, publiée par <a href="https://quranenc.com/fr/browse/french_hameedullah" target="_blank" rel="noopener">QuranEnc.com</a>${info?.version ? `, version ${esc(info.version)}` : ''}. ${frN === 114 ? 'Téléchargée.' : `${frN}/114 sourates téléchargées.`}</p>
+      <p>Tafsir : « Résumé de l'Exégèse du noble Coran » (Al-Mukhtasar fi Tafsir al-Quran), traduction française publiée par <a href="https://quranenc.com/fr/browse/french_mokhtasar" target="_blank" rel="noopener">QuranEnc.com</a>, texte non modifié. ${tfN === 114 ? 'Téléchargé' : `${tfN}/114 sourates sur le téléphone`}${tfInfo?.at ? ` (le ${new Date(tfInfo.at).toLocaleDateString('fr-FR')})` : ''}.</p>
       <p>Récitation : Mahmoud Khalil Al-Husary (Islamic Network, EveryAyah).</p>
       <p>Phonétique : Tanzil.net (translittération anglaise), via quran-json.</p>
       <p>Police : Amiri Quran (SIL Open Font License 1.1). Pagination : Mushaf de Médine, 604 pages (quran-meta).</p>
-      <div class="actions"><button class="btn ghost" data-q-frcheck>Vérifier la traduction</button>${frN < 114 ? '<button class="btn primary" data-q-dlfr>Télécharger</button>' : ''}</div></div>`;
+      <div class="actions"><button class="btn ghost" data-q-frcheck>Vérifier la traduction</button>${frN < 114 ? '<button class="btn primary" data-q-dlfr>Télécharger</button>' : ''}</div>
+      ${tfN < 114 ? `<div class="actions"><button class="btn ghost" data-q-dltf ${dlTf ? 'disabled' : ''}>${dlTf ? `📘 ${dlTf.done} / 114…` : '📘 Tout télécharger le tafsir'}</button></div>` : ''}</div>`;
 }
 
 // ---------- Configuration : sourates déjà connues ----------
@@ -243,6 +252,7 @@ export function inSession() { return !!session; }
 export function closeSession() { session = null; stopAudio(); rerender(); }
 async function renderSession(main) {
   const S = Q.surah(session.n), fr = await Q.frSurah(session.n), q = Q.qs();
+  const tf = session.tf ? await Q.tafsirSurah(session.n).catch(() => null) : null, hidden = session.mask && !session.revealed;
   const a = session.a, learn = session.kind === 'learn';
   const m = Q.memOf(session.n);
   const done = session.finished;
@@ -256,6 +266,7 @@ async function renderSession(main) {
     ${a === 1 && session.n !== 1 && session.n !== 9 ? `<div class="q-basmala">${esc(Q.BASMALA())}</div>` : ''}
     <div class="qs-verse" data-qs-reveal>${verseHtml(session.n, a, fr, { mask: session.mask && !session.revealed })}</div>
     ${session.mask && !session.revealed ? '<div class="hint center">Récite de mémoire, puis touche le verset pour vérifier</div>' : ''}
+    ${session.tf && !hidden ? (tf?.find(r => r.a === a) ? tfBox(tf.find(r => r.a === a), '📘 Ce que tu apprends') : TF_OFFLINE) : ''}
     <div class="qs-ctrl">
       <button class="btn ghost" data-qs-prev ${a <= 1 ? 'disabled' : ''}>⏮</button>
       <button class="btn primary" data-qs-listen>▶ Écouter ${q.prefs.loop}×</button>
@@ -264,6 +275,7 @@ async function renderSession(main) {
     <div class="qs-ctrl">
       <button class="btn ghost ${session.mask ? 'on' : ''}" data-qs-mask>${session.mask ? '👁 Afficher' : '🙈 Masquer'}</button>
       <button class="btn ghost ${q.prefs.showTr ? 'on' : ''}" data-q-tr>Phon.</button>
+      <button class="btn ghost ${session.tf ? 'on' : ''}" data-qs-tf>📘 Comprendre</button>
       <button class="btn ghost" data-qs-loopm>${q.prefs.loop}× ⟳</button>
       ${learn ? '<button class="btn primary" data-qs-ok>✓ Je le connais</button>' : '<button class="btn ghost" data-qs-flag>⚑</button>'}
     </div>`}
@@ -274,7 +286,7 @@ async function renderSession(main) {
 function openSession(n, kind, a) {
   const m = Q.memOf(n);
   if (kind === 'learn' && m.status !== 'learning') Q.setStatus(n, 'learning');
-  session = { n, kind, a: a || (kind === 'learn' ? Math.min(Q.surah(n).v, (m.learned || 0) + 1) : 1), mask: kind === 'revise', revealed: false, finished: false };
+  session = { n, kind, a: a || (kind === 'learn' ? Math.min(Q.surah(n).v, (m.learned || 0) + 1) : 1), mask: kind === 'revise', revealed: false, finished: false, tf: !!Q.qs().prefs.sessionTf };
   closeSheets(); stopAudio(); rerender(); window.scrollTo({ top: 0 });
 }
 function sessionGo(d) {
@@ -323,6 +335,35 @@ async function onSheetClick(e) {
   if (act === 'deldl') { await Q.deleteSurahAudio(n); toast('Audio supprimé'); openSurahSheet(n); }
 }
 
+// ---------- Fiche du tafsir (bouton 📘 d'un verset) ----------
+let tfAt = null;
+export async function openTafsir(s, a) {
+  tfAt = [s, a];
+  const fr = (await Q.frSurah(s))?.find(x => x.a === a);
+  const head = `<div class="tf-top"><b>📘 Tafsir · ${esc(Q.surah(s).tr)} ${s}:${a}</b><button class="chip" data-tf-nav="-1" ${s === 1 && a === 1 ? 'disabled' : ''} aria-label="Verset précédent">‹</button><button class="chip" data-tf-nav="1" ${s === 114 && a === Q.surah(114).v ? 'disabled' : ''} aria-label="Verset suivant">›</button></div>
+    <div class="qv-ar" style="font-size:24px">${esc(Q.arabic(s, a))} <span class="qv-num">﴿${AR_DIGITS(a)}﴾</span></div>${fr ? `<div class="qv-fr">${esc(fr.t)}</div>` : ''}`;
+  $('tfBody').innerHTML = head + '<div class="tf-sec">Explication</div><div class="hint">Chargement…</div>';
+  $('tfBody').onclick = onTfSheetClick;
+  if (!$('tfSheet').classList.contains('open')) openSheet('tfSheet', () => { tfAt = null; });
+  const x = await Q.tafsirOf(s, a).catch(() => undefined);
+  if (!tfAt || tfAt[0] !== s || tfAt[1] !== a) return; // l'utilisateur a changé de verset entre-temps
+  $('tfBody').innerHTML = head + '<div class="tf-sec">Explication</div>' + (x ? `<div class="tf-t">${tfText(x)}</div>` : x === null ? '<div class="hint">Pas d\'explication pour ce verset.</div>' : TF_OFFLINE)
+    + '<div class="d-meta">Résumé de l\'Exégèse du noble Coran (Al-Mukhtasar) · QuranEnc.com</div>';
+}
+function onTfSheetClick(e) {
+  const nav = e.target.closest('[data-tf-nav]'); if (!nav || !tfAt) return;
+  let [s, a] = tfAt; a += Number(nav.dataset.tfNav);
+  if (a < 1) { s--; a = Q.surah(s).v; } else if (a > Q.surah(s).v) { s++; a = 1; }
+  if (s >= 1 && s <= 114) { openTafsir(s, a); $('tfSheet').scrollTop = 0; }
+}
+async function startTfDownload() {
+  if (dlTf) return;
+  dlTf = { done: await Q.tafsirCount() }; rerender();
+  try { await Q.downloadAllTafsir((d) => { dlTf = { done: d }; const b = document.querySelector('[data-q-dltf]'); if (b) b.textContent = `📘 ${d} / 114…`; }); toast('Tafsir téléchargé ✓'); }
+  catch { toast('Téléchargement interrompu : réessaie avec une connexion'); }
+  dlTf = null; rerender();
+}
+
 // ---------- Événements ----------
 async function startFrDownload() {
   if (dlFr) return;
@@ -354,6 +395,9 @@ export function onCoranClick(e) {
   if (e.target.closest('[data-q-tr]')) { q.prefs.showTr = !q.prefs.showTr; save(); rerender(); return true; }
   if (e.target.closest('[data-q-fr]')) { q.prefs.showFr = !q.prefs.showFr; save(); rerender(); return true; }
   if (e.target.closest('[data-q-dlfr]')) { startFrDownload(); return true; }
+  if (e.target.closest('[data-q-dltf]')) { startTfDownload(); return true; }
+  if (e.target.closest('[data-q-tfmode]')) { q.prefs.showTf = !q.prefs.showTf; save(); rerender(); return true; }
+  const tfb = e.target.closest('[data-q-tf]'); if (tfb) { const [s, a] = tfb.dataset.qTf.split(':').map(Number); openTafsir(s, a); return true; }
   if (e.target.closest('[data-q-listen]')) { const [s, a] = Q.versesOfPage(viewPage)[0]; openAudioSheet({ s, a1: a, a2: Q.surah(s).v }); return true; }
   const pl = e.target.closest('[data-q-play]'); if (pl) { const [s, a] = pl.dataset.qPlay.split(':').map(Number); if (session) A.start({ verses: [[s, a]], label: 'Mémorisation' }, { verseReps: q.prefs.loop, rangeReps: 1, chain: false, sleep: 0 }); else quickPlay(s, a); return true; }
   const hd = e.target.closest('[data-q-hard]'); if (hd) { const k = hd.dataset.qHard; if (q.hard[k]) delete q.hard[k]; else q.hard[k] = true; save(); vibrate(); rerender(); return true; }
@@ -380,6 +424,7 @@ export function onCoranClick(e) {
     if (e.target.closest('[data-qs-prev]')) { sessionGo(-1); return true; }
     if (e.target.closest('[data-qs-next]')) { sessionGo(1); return true; }
     if (e.target.closest('[data-qs-listen]')) { A.start({ verses: [[session.n, session.a]], label: 'Mémorisation' }, { verseReps: q.prefs.loop, rangeReps: 1, chain: false, sleep: 0 }); return true; }
+    if (e.target.closest('[data-qs-tf]')) { session.tf = !session.tf; q.prefs.sessionTf = session.tf; save(); rerender(); return true; }
     if (e.target.closest('[data-qs-mask]')) { session.mask = !session.mask; session.revealed = false; rerender(); return true; }
     if (e.target.closest('[data-qs-loopm]')) { q.prefs.loop = q.prefs.loop >= 10 ? 1 : q.prefs.loop === 1 ? 3 : q.prefs.loop === 3 ? 5 : 10; save(); rerender(); return true; }
     if (e.target.closest('[data-qs-flag]')) { const k = `${session.n}:${session.a}`; if (q.hard[k]) delete q.hard[k]; else q.hard[k] = true; save(); vibrate(); rerender(); return true; }
