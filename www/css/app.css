@@ -597,7 +597,7 @@ body[data-page="agenda"] .fab { bottom: calc(24px + env(safe-area-inset-bottom))
 .qv-ref { flex: 1; font-size: 12px; color: var(--muted); }
 .qv-tools button { width: 36px; height: 34px; border-radius: 10px; color: var(--muted); font-size: 15px; }
 .qv-tools button.on { color: #e09f3e; }
-.q-player { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 20; display: flex; align-items: center; gap: 4px; background: var(--text); color: var(--bg); border-radius: 16px; padding: 6px 8px; box-shadow: var(--shadow); }
+.q-player { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 8; display: flex; align-items: center; gap: 4px; background: var(--text); color: var(--bg); border-radius: 16px; padding: 6px 8px; box-shadow: var(--shadow); }
 .q-player[hidden] { display: none; }
 .q-player button { width: 40px; height: 40px; border-radius: 50%; color: inherit; font-size: 16px; flex: none; }
 .q-player .qp-main { background: var(--accent); color: var(--accent-ink); }
@@ -737,3 +737,63 @@ body[data-page="coran"] main { padding-bottom: 90px; }
 .tf-top { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; } .tf-top b { flex: 1; font-size: 15px; } .tf-top .chip { margin: 0; }
 .tf-sec { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 12px 0 4px; }
 #tfSheet .qv-fr { margin-top: 4px; }
+/* ---------- Salle ---------- */
+.g-tabs { margin: 4px 0 12px; }
+.g-tabs button { font-size: 13px; padding: 9px 2px; }
+.g-start { margin-bottom: 12px; }
+.g-tpl { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.g-tpl > div { flex: 1; min-width: 0; }
+.g-tpl small, .g-head small { display: block; color: var(--muted); font-size: 12.5px; }
+.g-tpl .btn { flex: none; padding: 10px 16px; }
+.g-hist { margin-bottom: 8px; }
+.g-hist-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.g-hist-head small { color: var(--muted); }
+.g-hist-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 3px 0; }
+.g-hist-row small { color: var(--muted); text-align: right; }
+.g-hist-actions { display: flex; gap: 14px; margin-top: 6px; }
+.g-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.g-head > div { flex: 1; }
+.g-head .btn { flex: none; padding: 10px 18px; }
+.g-item { margin-bottom: 10px; padding-bottom: 8px; }
+.g-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; cursor: pointer; }
+.g-item-head b { font-size: 16px; }
+.g-pr { font-size: 12.5px; color: #e0a43e; white-space: nowrap; font-weight: 600; }
+.g-last { font-size: 13px; color: var(--muted); margin: 4px 0 8px; }
+.g-last b { color: var(--text); font-weight: 600; }
+.g-up { display: inline-block; color: var(--accent); font-weight: 600; background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 8px; padding: 1px 7px; margin-left: 2px; }
+.g-note { font-size: 12.5px; color: var(--muted); margin: -4px 0 8px; }
+.g-set { display: flex; align-items: center; gap: 5px; padding: 5px 0; border-top: 1px solid var(--line); }
+.g-set.done { opacity: .75; }
+.g-n { width: 18px; font-size: 12px; color: var(--muted); text-align: center; flex: none; }
+.g-num { display: flex; align-items: center; background: var(--surface-2); border-radius: 10px; flex: 1; min-width: 0; }
+.g-num button { width: 32px; height: 38px; font-size: 18px; color: var(--muted); flex: none; }
+.g-num input { width: 100%; min-width: 0; text-align: center; background: none; border: none; color: var(--text); font-size: 16px; font-weight: 600; padding: 0; -moz-appearance: textfield; }
+.g-num input::-webkit-outer-spin-button, .g-num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.g-x { font-size: 12px; color: var(--muted); flex: none; }
+.g-ok { width: 40px; height: 38px; border-radius: 10px; border: 2px solid var(--line); font-size: 16px; color: var(--muted); flex: none; }
+.g-set.done .g-ok { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.g-item-actions { display: flex; gap: 14px; margin-top: 6px; }
+.g-foot { display: flex; justify-content: space-between; margin: 12px 0 90px; }
+.g-rest { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 8; display: flex; align-items: center; gap: 6px; background: var(--text); color: var(--bg); border-radius: 16px; padding: 10px 10px 8px 14px; box-shadow: var(--shadow); overflow: hidden; }
+.g-rest span { font-size: 13px; opacity: .8; }
+.g-rest b { font-size: 22px; font-variant-numeric: tabular-nums; flex: 1; }
+.g-rest button { padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--bg) 15%, transparent); color: inherit; font-size: 13px; font-weight: 600; }
+.g-rest-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+.g-rest-bar i { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
+.g-exrow { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; background: var(--surface); border-radius: 12px; padding: 11px 12px; margin-bottom: 6px; }
+.g-exrow > span:first-child { flex: 1; min-width: 0; }
+.g-exrow b { display: block; font-weight: 600; }
+.g-exrow small { color: var(--muted); font-size: 12.5px; }
+.g-exrow.create { color: var(--accent); font-weight: 600; }
+.g-exrow.in { opacity: .55; }
+.g-picklist { margin-top: 10px; max-height: 55vh; overflow-y: auto; }
+.g-chart { width: 100%; height: auto; display: block; margin-top: 8px; overflow: visible; }
+.g-ax { font-size: 10px; fill: var(--muted); }
+.g-body-in { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.g-body-in input { flex: 1; min-width: 0; }
+.g-body-in .btn { flex: none; padding: 12px 14px; }
+.g-stats { margin: 12px 0; }
+.g-progrow { display: block; width: 100%; text-align: left; margin-bottom: 8px; }
+.g-progrow-head { display: flex; justify-content: space-between; align-items: baseline; }
+.g-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+body[data-page="salle"] main { padding-bottom: 90px; }

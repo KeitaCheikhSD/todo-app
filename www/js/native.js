@@ -119,6 +119,11 @@ export function buildNotifications() {
     out.push({ id: 960000, title: fc.phase === 'work' ? '🍅 Session terminée' : '⏱ Pause terminée', body: fc.phase === 'work' ? 'Bravo ! Prends ta pause.' : 'On reprend ?', schedule: { at: new Date(fc.endsAt), allowWhileIdle: true }, extra: { kind: 'focus' }, smallIcon: 'ic_stat_notify' });
   }
 
+  const gr = state.gym?.rest;
+  if (gr && gr.endsAt > now.getTime()) {
+    out.push({ id: 965000, title: '⏱ Repos terminé', body: gr.label ? `Série suivante : ${gr.label}` : 'Série suivante !', schedule: { at: new Date(gr.endsAt), allowWhileIdle: true }, extra: { kind: 'gym' }, smallIcon: 'ic_stat_notify' });
+  }
+
   const rv = state.settings.review || { on: true, weekday: 0, time: '19:00' };
   if (rv.on) {
     const [h, m] = (rv.time || '19:00').split(':').map(Number);

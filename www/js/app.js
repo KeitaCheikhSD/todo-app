@@ -17,6 +17,7 @@ import * as Qc from './coran.js';
 import { initDuas } from './ddata.js';
 import * as Dc from './douas.js';
 import * as Al from './alphabet.js';
+import * as Gy from './gym.js';
 import { scheduleSync, syncNow, initNotifications, exportBackup, parseBackup, isNative } from './native.js';
 
 let page = 'tasks'; // tasks | routines | goals | notes | settings
@@ -33,6 +34,7 @@ const PAGES = {
   coran: { title: 'Coran' },
   douas: { title: 'Douas' },
   alphabet: { title: 'Alphabet arabe' },
+  salle: { title: 'Salle' },
   settings: { title: 'Réglages' },
   trash: { title: 'Corbeille' },
 };
@@ -43,7 +45,7 @@ function render() {
   let sub = '';
   $('chips').hidden = page !== 'tasks';
   $('listMenuBtn').hidden = true;
-  $('fab').hidden = ['settings', 'coach', 'trash', 'review', 'focus', 'tomorrow', 'coran', 'douas', 'alphabet'].includes(page);
+  $('fab').hidden = ['settings', 'coach', 'trash', 'review', 'focus', 'tomorrow', 'coran', 'douas', 'alphabet', 'salle'].includes(page);
   document.body.dataset.page = page;
   if (page === 'tasks') {
     $('chips').innerHTML = T.renderChips();
@@ -67,6 +69,7 @@ function render() {
     if (page === 'trash') sub = Tr.renderTrash(main);
     if (page === 'alphabet') Al.renderAlphabet(main).then(x => { if (page === 'alphabet') $('viewSub').textContent = x || ''; });
     if (page === 'douas') Dc.renderDouas(main).then(x => { if (page === 'douas') $('viewSub').textContent = x || ''; });
+    if (page === 'salle') sub = Gy.renderSalle(main);
     if (page === 'coran') Qc.renderCoran(main).then(x => { if (page === 'coran') $('viewSub').textContent = x || ''; });
   }
   $('viewSub').textContent = sub;
@@ -88,7 +91,7 @@ function renderDrawer() {
   const item = (id, emoji, label, count) => `<button class="d-item ${page === id ? 'on' : ''}" data-go="${id}"><span class="d-emoji">${emoji}</span>${label}${count ? `<span class="d-count">${count}</span>` : ''}</button>`;
   $('drawerNav').innerHTML =
     item('tasks', '✅', 'Tâches', open) + item('agenda', '📅', 'Agenda') + item('tomorrow', '🌙', 'Préparer demain', Rt.ritualDoneFor(Rt.targetDay()) ? '✓' : '') + item('routines', '🔁', 'Routines', rLeft) +
-    item('goals', '🎯', 'Vision', goals) + item('coran', '📖', 'Coran') + item('douas', '🤲', 'Douas') + item('alphabet', '🔤', 'Alphabet arabe') + item('notes', '📝', 'Notes', state.notes.length) + item('coach', '✨', 'Coach Claude') + item('review', '🗓️', 'Bilan de la semaine') + item('focus', '⏱️', 'Focus', F.drawerBadge());
+    item('goals', '🎯', 'Vision', goals) + item('coran', '📖', 'Coran') + item('douas', '🤲', 'Douas') + item('salle', '🏋️', 'Salle', Gy.salleBadge()) + item('alphabet', '🔤', 'Alphabet arabe') + item('notes', '📝', 'Notes', state.notes.length) + item('coach', '✨', 'Coach Claude') + item('review', '🗓️', 'Bilan de la semaine') + item('focus', '⏱️', 'Focus', F.drawerBadge());
   R.renderDrawerRoutines($('drawerRoutines'));
   $('drawerRoutinesTitle').textContent = rToday.length ? `Routines du jour · ${rToday.length - rLeft}/${rToday.length}` : 'Routines du jour';
   $('drawerSettings').classList.toggle('on', page === 'settings');
@@ -224,6 +227,7 @@ function onMainClick(e) {
   if (page === 'coran') return Qc.onCoranClick(e);
   if (page === 'douas') return Dc.onDouasClick(e);
   if (page === 'alphabet') return Al.onAlphabetClick(e);
+  if (page === 'salle') return Gy.onSalleClick(e);
 }
 
 function init() {
@@ -231,6 +235,7 @@ function init() {
   initDuas(() => render());
   Al.initAlphabetUI(() => { if (page === 'alphabet') render(); });
   Dc.initDouasUI(() => { if (page === 'douas') render(); });
+  Gy.initSalle(() => { if (page === 'salle') render(); });
   Qc.initCoran(() => { if (page === 'coran') render(); });
   T.initTasks(render, (t) => { F.startFocus(t.id); go('focus'); });
   R.initRoutines(render);
@@ -315,13 +320,14 @@ function init() {
     review: () => go('review'),
     focus: () => go('focus'),
     ritual: () => go('tomorrow'),
+    gym: () => go('salle'),
   });
 
   onSave(() => { if (Rt.syncLinkedRoutines()) save(); });
   onSave(scheduleSync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
   // Rafraîchit à minuit / toutes les minutes (retards, routines du jour)
-  setInterval(() => { if (!document.hidden && !anySheetOpen() && page !== 'coach') render(); }, 60000);
+  setInterval(() => { if (!document.hidden && !anySheetOpen() && page !== 'coach' && !document.activeElement?.matches?.('input, textarea, select')) render(); }, 60000);
 
   render();
   syncNow();

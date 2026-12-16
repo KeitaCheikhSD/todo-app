@@ -97,6 +97,7 @@ En pratique :
 | `ddata.js` | Données des douas : thèmes, adhkar, doua de la semaine, révision, heure du matin, doua du jour |
 | `douas.js` | Interface de la section Douas (Thèmes, Adhkar, Apprendre, fiche) |
 | `alphabet.js` | Section Alphabet arabe : parcours de 14 leçons avec quiz, tableau des 28 lettres, audio d'Al-Husary |
+| `gym.js` | Section Salle : séances, séries pré-remplies, repos, records, courbes, poids de corps |
 
 Natif Android (`android/app/src/main/java/com/keita/todo/`) :
 
@@ -160,9 +161,22 @@ Natif Android (`android/app/src/main/java/com/keita/todo/`) :
     - Les pauses sont jouées comme un **silence WAV généré**, et non avec `setTimeout`, parce qu'Android ralentit les minuteries JavaScript écran éteint.
     - L'audio **ne s'arrête plus** quand on quitte la page Coran.
 
+11. **Section Salle (v1.0.21).** Après une discussion (brainstorming), il a dit « fais tout et je te validerai ce qui fonctionne ou pas ». Ce qu'il veut :
+    - Il **ne veut pas** de suivi de présence, ni de séances proposées par l'appli.
+    - **Le cœur** : savoir quel poids il a fait la dernière fois, pour une charge progressive. La progression elle-même est « un peu secondaire ».
+    - **Saisie la plus rapide** : séries pré-remplies avec la dernière fois, ✓ en une touche, + et − d'un cran de **1** partout (« fais libre +1 »), ou saisie libre avec virgule. Le cran reste réglable par exercice.
+    - **Minuteur de repos** lancé en validant une série : 90 s par défaut, réglable par exercice, avec −15, +15 et Passer. Une notification programmée (id 965000) sonne écran éteint.
+    - **« ↑ tu peux monter »** quand toutes les séries de la dernière fois atteignent le haut de la fourchette (8-12 par défaut). L'appli ne change jamais une charge d'elle-même.
+    - **Records** (meilleure charge, 1RM estimé avec la formule d'Epley), **courbe par exercice**, **poids de corps** avec courbe, modèles de séance perso, « Refaire » une séance, et une ligne Salle dans le bilan de la semaine.
+    - **Pas d'images en v1**, à sa demande. Images étudiées : wger (CC BY-SA, licence claire, couverture partielle) ou Free Exercise DB (photos homogènes, droits incertains). wger était recommandé s'il les veut plus tard.
+    - La proposition « Salle » du rituel (ENI, 18h) reste comme simple rappel.
+    - Données : `state.gym` dans localStorage, donc incluses dans l'export. Conception : `docs/superpowers/specs/2026-12-16-salle-design.md`.
+
 ### Idées proposées et mises de côté (« pour l'instant je m'en passerai »)
 
 Heures de prière avec notification, tests de mémorisation (premier mot, verset suivant), marque-pages et notes sur les versets, recherche dans le texte, objectif khatma en N jours (Ramadan), widget Coran. **Ne pas les construire sans qu'il les redemande.**
+
+Axes d'amélioration proposés le 2026-12-16, en attente de son choix : feuille de route AI engineer avec étapes, temps passé par objectif (focus relié aux objectifs), type de journée deviné grâce à l'agenda ENI, rappel léger le samedi matin, écran « Aujourd'hui », widget enrichi, sauvegarde automatique (recommandée : tout est dans le téléphone). Il a choisi la Salle en premier.
 
 ---
 

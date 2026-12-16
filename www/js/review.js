@@ -1,4 +1,5 @@
 // Revue de la semaine : bilan chiffré, questions de réflexion, envoi à Claude, historique
+import { weekStats as gymWeek } from './gym.js';
 import { state, save, uid, todayIso, isoDay, parseDay, addDays, periodKey, routineAppliesOn, goalProgress, isoWeek, HORIZONS } from './store.js';
 import { $, esc, toast, vibrate, autosize } from './ui.js';
 import { reviewPrompt } from './coach.js';
@@ -37,7 +38,8 @@ function weekStats() {
   });
   const focusMin = (state.focusLog || []).filter(f => f.at >= from && f.at < to).reduce((a, f) => a + f.min, 0);
   const kept = planKept(isoDay(start), isoDay(end));
-  return { start, end, done, created, late, routines, rate: rN ? Math.round(rOk / rN * 100) : null, goals, focusMin, last, kept };
+  const gym = gymWeek(isoDay(start));
+  return { start, end, done, created, late, routines, rate: rN ? Math.round(rOk / rN * 100) : null, goals, focusMin, last, kept, gym };
 }
 
 function summaryText(s) {
@@ -49,6 +51,7 @@ function summaryText(s) {
     s.goals.length ? 'Objectifs : ' + s.goals.map(x => `${x.g.title} ${x.pct} %${x.delta != null ? ` (${x.delta >= 0 ? '+' : ''}${x.delta} pts)` : ''}`).join(' ; ') : '',
     s.kept ? `Propositions acceptées et tenues : ${s.kept.pct} % (${s.kept.ok}/${s.kept.n}).` : '',
     s.focusMin ? `Temps de focus : ${Math.round(s.focusMin / 60 * 10) / 10} h.` : '',
+    s.gym?.sessions ? `Salle : ${s.gym.sessions} séance(s), ${s.gym.prs} record(s).` : '',
     d.good && `Ce qui a bien marché : ${d.good}`,
     d.hard && `Ce qui a coincé : ${d.hard}`,
     d.focus && `Ma priorité pour la semaine prochaine : ${d.focus}`,
@@ -70,6 +73,7 @@ export function renderReview(main) {
       <div class="stat ${s.late.length ? 'warn' : ''}"><b>${s.late.length}</b><span>en retard</span></div>
       ${s.kept ? `<div class="stat"><b>${s.kept.pct} %</b><span>propositions tenues (${s.kept.ok}/${s.kept.n})</span></div>` : ''}
       ${s.focusMin ? `<div class="stat"><b>${Math.floor(s.focusMin / 60)}h${String(s.focusMin % 60).padStart(2, '0')}</b><span>de focus</span></div>` : ''}
+      ${s.gym?.sessions ? `<div class="stat"><b>${s.gym.sessions}</b><span>séance${s.gym.sessions > 1 ? 's' : ''} de salle${s.gym.prs ? ` · 🏆 ${s.gym.prs}` : ''}</span></div>` : ''}
     </div>
     ${s.routines.length ? `<div class="section-title">Routines</div><div class="card">${s.routines.map(x => `<div class="rv-row"><span>${esc(x.r.title)}</span><b>${x.ok}/${x.n}</b></div>${bar(Math.round(x.ok / x.n * 100), x.ok / x.n >= .7 ? 'var(--ok)' : x.ok / x.n >= .4 ? 'var(--p2)' : 'var(--danger)')}`).join('')}</div>` : ''}
     ${s.goals.length ? `<div class="section-title">Objectifs${s.last ? ' · depuis le dernier bilan' : ''}</div><div class="card">${s.goals.map(x => `<div class="rv-row"><span>${esc(x.g.title)}</span><b>${x.pct} %${x.delta != null ? ` <em class="${x.delta > 0 ? 'up' : x.delta < 0 ? 'down' : ''}">${x.delta > 0 ? '▲ +' + x.delta : x.delta < 0 ? '▼ ' + x.delta : '= stable'}</em>` : ''}</b></div>${bar(x.pct, hzColor(x.g))}`).join('')}</div>` : ''}
